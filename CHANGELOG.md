@@ -2,6 +2,10 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## Unreleased
+
+* New `docs/KIT-TEATRU.md`: venue checklist for theatre companies (Wi-Fi, battery, rehearsal, safety), honest about what has not been field-tested. Documentation only; no app behaviour changed.
+
 ## 1.10.0 — 2026‑11‑26
 
 * **Three new telephone eras on Android and iPhone**, picked on the start screen or switched live by the control:
