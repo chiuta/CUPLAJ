@@ -78,6 +78,7 @@ CUPLAJ transforme une flotte de téléphones Android ordinaires en central tél�
 ## Documentation
 
 - [Guide d'utilisation](docs/GUIDE.fr.md)
+- [Kit théâtre (liste de contrôle)](docs/KIT.fr.md)
 - [Protocole](docs/PROTOCOL.md) *(English)*
 - [Audit adversarial](docs/AUDIT.md) *(English)*
 - [Journal des modifications](CHANGELOG.md) *(English)*

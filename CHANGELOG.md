@@ -2,6 +2,11 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## Unreleased
+
+* Docs: theatre-company kit (`docs/KIT.md` and 7 translations): a printable checklist for Wi‑Fi, links, phones and battery, built only from what the guide, README and review already state. It does not claim device testing; the app is still untested on physical phones. No app behaviour changed.
+* Not done: an in-app 3-phone demo on one device (would need Android UI changes that cannot be built or tested here).
+
 ## 1.10.0 — 2026‑11‑26
 
 * **Three new telephone eras on Android and iPhone**, picked on the start screen or switched live by the control:

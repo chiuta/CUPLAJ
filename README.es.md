@@ -78,6 +78,7 @@ CUPLAJ convierte una flota de teléfonos Android corrientes en una centralita te
 ## Documentación
 
 - [Guía de uso](docs/GUIDE.es.md)
+- [Kit de teatro (lista de comprobación)](docs/KIT.es.md)
 - [Protocolo](docs/PROTOCOL.md) *(English)*
 - [Auditoría adversarial](docs/AUDIT.md) *(English)*
 - [Registro de cambios](CHANGELOG.md) *(English)*

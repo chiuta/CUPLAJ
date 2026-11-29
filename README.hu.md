@@ -78,6 +78,7 @@ A CUPLAJ hétköznapi Android-telefonok flottáját alakítja magán telefonköz
 ## Dokumentáció
 
 - [Felhasználói útmutató](docs/GUIDE.hu.md)
+- [Színházi készlet (ellenőrzőlista)](docs/KIT.hu.md)
 - [Protokoll](docs/PROTOCOL.md) *(English)*
 - [Ellenséges szemléletű audit](docs/AUDIT.md) *(English)*
 - [Változásnapló](CHANGELOG.md) *(English)*

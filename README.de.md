@@ -78,6 +78,7 @@ CUPLAJ verwandelt eine Flotte gewöhnlicher Android-Telefone in eine private Tel
 ## Dokumentation
 
 - [Benutzerhandbuch](docs/GUIDE.de.md)
+- [Theater-Kit (Checkliste)](docs/KIT.de.md)
 - [Protokoll](docs/PROTOCOL.md) *(English)*
 - [Adversarielles Audit](docs/AUDIT.md) *(English)*
 - [Änderungsprotokoll](CHANGELOG.md) *(English)*

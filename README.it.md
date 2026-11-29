@@ -78,6 +78,7 @@ CUPLAJ trasforma una flotta di normali telefoni Android in una centralina telefo
 ## Documentazione
 
 - [Guida all'uso](docs/GUIDE.it.md)
+- [Kit teatro (lista di controllo)](docs/KIT.it.md)
 - [Protocollo](docs/PROTOCOL.md) *(English)*
 - [Audit avversariale](docs/AUDIT.md) *(English)*
 - [Registro delle modifiche](CHANGELOG.md) *(English)*

@@ -78,6 +78,7 @@ CUPLAJ turns a fleet of ordinary Android phones into a private telephone exchang
 ## Documentation
 
 - [User guide](docs/GUIDE.md)
+- [Theatre kit (checklist)](docs/KIT.md)
 - [Protocol](docs/PROTOCOL.md) *(English)*
 - [Adversarial audit](docs/AUDIT.md) *(English)*
 - [Changelog](CHANGELOG.md) *(English)*

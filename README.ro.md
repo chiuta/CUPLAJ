@@ -78,6 +78,7 @@ CUPLAJ transformă o flotă de telefoane Android obișnuite într-o centrală te
 ## Documentație
 
 - [Ghid de utilizare](docs/GUIDE.ro.md)
+- [Kit pentru teatru (listă de verificare)](docs/KIT.ro.md)
 - [Protocol](docs/PROTOCOL.md) *(English)*
 - [Audit adversarial](docs/AUDIT.md) *(English)*
 - [Istoric modificări](CHANGELOG.md) *(English)*
