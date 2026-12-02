@@ -102,4 +102,4 @@ A CUPLAJ ingyenes és trade‑free. Ha segít az előadásodban, meghívhatod a 
 
 ## Licenc
 
-MIT © Alexandru‑Ionuț Chiuță (Alexio).
+Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).

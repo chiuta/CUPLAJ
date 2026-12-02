@@ -102,4 +102,4 @@ O CUPLAJ é gratuito e trade‑free. Se ajudar o teu espetáculo, podes oferecer
 
 ## Licença
 
-MIT © Alexandru‑Ionuț Chiuță (Alexio).
+Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).
