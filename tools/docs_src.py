@@ -54,7 +54,7 @@ D["en"] = dict(
  h_support="Support the project",
  support="CUPLAJ is free and trade‑free. If it helps your show, you can buy the author a coffee: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licence",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="User guide",
  g=[
   ("Before the show", [
@@ -101,7 +101,7 @@ D["en"] = dict(
   call="calls", answer="Answer", hangup="Hang up", listen="Listen in", intervene="Break in",
   idle="idle", ringing="ringing", talking="talking", busy="busy tone", hears="listening", click="*click*",
   ring_long="one long ring", ring_short="two short rings", log="Log", reset="Reset",
-  line="line", eras="Three eras", coffee="Buy me a coffee", rights="MIT licence",
+  line="line", eras="Three eras", coffee="Buy me a coffee", rights="Apache-2.0 licence",
  ),
 )
 
@@ -154,7 +154,7 @@ D["ro"] = dict(
  h_support="Sprijină proiectul",
  support="CUPLAJ este gratuit și trade‑free. Dacă ajută spectacolul tău, îi poți oferi autorului o cafea: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licență",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Ghid de utilizare",
  g=[
   ("Înainte de spectacol", [
@@ -201,7 +201,7 @@ D["ro"] = dict(
   call="sună", answer="Răspunde", hangup="Închide", listen="Ascultă", intervene="Intervine",
   idle="liber", ringing="sună", talking="vorbește", busy="ton ocupat", hears="ascultă", click="*clic*",
   ring_long="un sunet lung", ring_short="două sunete scurte", log="Jurnal", reset="Resetează",
-  line="linia", eras="Trei epoci", coffee="Cumpără-mi o cafea", rights="Licență MIT",
+  line="linia", eras="Trei epoci", coffee="Cumpără-mi o cafea", rights="Licență Apache-2.0",
  ),
 )
 
@@ -254,7 +254,7 @@ D["fr"] = dict(
  h_support="Soutenir le projet",
  support="CUPLAJ est gratuit et trade‑free. S'il aide votre spectacle, vous pouvez offrir un café à l'auteur : <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licence",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Guide d'utilisation",
  g=[
   ("Avant le spectacle", [
@@ -301,7 +301,7 @@ D["fr"] = dict(
   call="appelle", answer="Répondre", hangup="Raccrocher", listen="Écouter", intervene="Intervenir",
   idle="libre", ringing="sonne", talking="parle", busy="tonalité occupé", hears="écoute", click="*clic*",
   ring_long="une longue sonnerie", ring_short="deux courtes sonneries", log="Journal", reset="Réinitialiser",
-  line="ligne", eras="Trois époques", coffee="Offrez‑moi un café", rights="Licence MIT",
+  line="ligne", eras="Trois époques", coffee="Offrez‑moi un café", rights="Licence Apache-2.0",
  ),
 )
 
@@ -354,7 +354,7 @@ D["it"] = dict(
  h_support="Sostieni il progetto",
  support="CUPLAJ è gratuito e trade‑free. Se aiuta il tuo spettacolo, puoi offrire un caffè all'autore: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licenza",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Guida all'uso",
  g=[
   ("Prima dello spettacolo", [
@@ -401,7 +401,7 @@ D["it"] = dict(
   call="chiama", answer="Rispondi", hangup="Riaggancia", listen="Ascolta", intervene="Intervieni",
   idle="libero", ringing="squilla", talking="parla", busy="segnale di occupato", hears="ascolta", click="*clic*",
   ring_long="uno squillo lungo", ring_short="due squilli brevi", log="Registro", reset="Azzera",
-  line="linea", eras="Tre epoche", coffee="Offrimi un caffè", rights="Licenza MIT",
+  line="linea", eras="Tre epoche", coffee="Offrimi un caffè", rights="Licenza Apache-2.0",
  ),
 )
 
@@ -454,7 +454,7 @@ D["es"] = dict(
  h_support="Apoya el proyecto",
  support="CUPLAJ es gratuito y trade‑free. Si ayuda a tu función, puedes invitar al autor a un café: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licencia",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Guía de uso",
  g=[
   ("Antes de la función", [
@@ -501,7 +501,7 @@ D["es"] = dict(
   call="llama", answer="Contestar", hangup="Colgar", listen="Escuchar", intervene="Intervenir",
   idle="libre", ringing="suena", talking="habla", busy="tono de ocupado", hears="escucha", click="*clic*",
   ring_long="un timbrazo largo", ring_short="dos timbrazos cortos", log="Registro", reset="Reiniciar",
-  line="línea", eras="Tres épocas", coffee="Invítame a un café", rights="Licencia MIT",
+  line="línea", eras="Tres épocas", coffee="Invítame a un café", rights="Licencia Apache-2.0",
  ),
 )
 
@@ -554,7 +554,7 @@ D["pt"] = dict(
  h_support="Apoia o projeto",
  support="O CUPLAJ é gratuito e trade‑free. Se ajudar o teu espetáculo, podes oferecer um café ao autor: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licença",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Guia de utilização",
  g=[
   ("Antes do espetáculo", [
@@ -654,7 +654,7 @@ D["de"] = dict(
  h_support="Projekt unterstützen",
  support="CUPLAJ ist kostenlos und trade-free. Wenn es deiner Vorstellung hilft, kannst du dem Autor einen Kaffee spendieren: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Lizenz",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Benutzerhandbuch",
  g=[
   ("Vor der Vorstellung", [
@@ -701,7 +701,7 @@ D["de"] = dict(
   call="ruft an", answer="Annehmen", hangup="Auflegen", listen="Mithören", intervene="Eingreifen",
   idle="frei", ringing="klingelt", talking="spricht", busy="Besetztton", hears="hört mit", click="*Klick*",
   ring_long="ein langer Ton", ring_short="zwei kurze Töne", log="Protokoll", reset="Zurücksetzen",
-  line="Leitung", eras="Drei Epochen", coffee="Spendier mir einen Kaffee", rights="MIT-Lizenz",
+  line="Leitung", eras="Drei Epochen", coffee="Spendier mir einen Kaffee", rights="Apache-2.0-Lizenz",
  ),
 )
 
@@ -754,7 +754,7 @@ D["hu"] = dict(
  h_support="Támogasd a projektet",
  support="A CUPLAJ ingyenes és trade‑free. Ha segít az előadásodban, meghívhatod a szerzőt egy kávéra: <https://buymeacoffee.com/echo.of.the.strings>.",
  h_lic="Licenc",
- lic="MIT © Alexandru‑Ionuț Chiuță (Alexio).",
+ lic="Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).",
  g_title="Felhasználói útmutató",
  g=[
   ("Az előadás előtt", [
@@ -801,7 +801,7 @@ D["hu"] = dict(
   call="hív", answer="Felvesz", hangup="Letesz", listen="Belehallgat", intervene="Közbeszól",
   idle="szabad", ringing="cseng", talking="beszél", busy="foglaltjelzés", hears="hallgat", click="*kattanás*",
   ring_long="egy hosszú csengetés", ring_short="két rövid csengetés", log="Napló", reset="Visszaállítás",
-  line="vonal", eras="Három korszak", coffee="Hívj meg egy kávéra", rights="MIT licenc",
+  line="vonal", eras="Három korszak", coffee="Hívj meg egy kávéra", rights="Apache-2.0 licenc",
  ),
 )
 
