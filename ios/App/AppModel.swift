@@ -90,6 +90,8 @@ final class AppModel: ObservableObject {
     @Published var bottleAsk = false
     @Published var optCongest = 0
     @Published var optGap = false
+    @Published var optOp = false
+    @Published var opReqs: [(Int, String, String)] = []
     @Published var optTrace = 0
     var lineNoise = 0
     private var crackleWork: DispatchWorkItem?
@@ -371,7 +373,7 @@ final class AppModel: ObservableObject {
                          muted: $0.optBool("muted"), bat: $0.optInt("bat", -1), zone: $0.optInt("zone"), fx: $0.optString("fx"),
                          noise: $0.optInt("noise"), nl: $0.optInt("nl"), nk: $0.optInt("nk"), ny: $0.optInt("ny"), coins: $0.optInt("coins", -1))
             }
-            optGap = m.optBool("gap"); optCongest = m.optInt("congest"); optTrace = m.optInt("trace")
+            optGap = m.optBool("gap"); optOp = m.optBool("op"); optCongest = m.optInt("congest"); optTrace = m.optInt("trace")
             optListen = m.optBool("listen", true); optClick = m.optBool("click", true); optPeerMsg = m.optBool("peerMsg", true); optP2p = m.optInt("p2p", 1)
         case "log":
             log.append(m.optString("line")); if log.count > 500 { log.removeFirst() }
@@ -462,6 +464,13 @@ final class AppModel: ObservableObject {
                     DispatchQueue.main.asyncAfter(deadline: .now() + Double(t[0]) / 1000) { [weak self] in self?.audio.playout.effect(Fx.beep(Double(t[1]), t[2], 0.5)) }
                 }
             }
+        case "opreq":
+            let id = m.optInt("id")
+            opReqs.removeAll { $0.0 == id }
+            if opReqs.count < 30 { opReqs.append((id, m.optString("from") + " " + String(m.optString("fromName").prefix(30)), m.optString("to") + " " + String(m.optString("toName").prefix(30)))) }
+            audio.playout.effect(Fx.beep(1200, 80)); haptics.buzz(ms: 120)
+            showToast(L.t("op_new", opReqs.count))
+        case "opdone": let id = m.optInt("id"); opReqs.removeAll { $0.0 == id }
         case "orchres": showToast(L.t("orch_res", m.optInt("n"), m.optInt("notes")))
         case "gap": showToast(L.t("gap_msg", m.optInt("years"), m.optInt("era")))
         case "freed": haptics.buzz(ms: 200); showToast(L.t("line_freed"))

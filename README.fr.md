@@ -6,7 +6,7 @@
 
 > **Téléphonie à ligne partagée pour le théâtre immersif**
 
-_Version : 1.13.0 · Dernière mise à jour : 2026-12-11_
+_Version : 1.14.0 · Dernière mise à jour : 2026-12-11_
 
 CUPLAJ transforme une flotte de téléphones Android ordinaires en central téléphonique privé pour le théâtre immersif. Organisateurs et acteurs parlent aux spectateurs (et entre eux) via le Wi‑Fi local du lieu — sans cloud, sans compte, sans publicité. Sa fonction phare est le *cuplaj* : la **ligne partagée** des téléphones fixes des années 1980 jusqu'à environ 2006, où deux abonnés se partageaient une même ligne, sonnaient avec des cadences différentes et pouvaient s'entendre l'un l'autre.
 
@@ -34,7 +34,7 @@ CUPLAJ transforme une flotte de téléphones Android ordinaires en central tél�
 - **Spectacle intelligent (1.7)** — zones qui suivent le public par le son, règles (« quand quelqu'un entre en zone 3, envoyez‑lui… »), compteur de public, effets de voix, sous‑titres, texte multilingue et personnalisé, ramification de l'histoire.
 - **Outils de scène (1.8)** — lumières Art‑Net/DMX, MIDI, vague de signaux, téléphone arabe, secret fragmenté, magnétophone fantôme, signal de sécurité (lumière de salle), Morse par vibrations, rapport de fin de spectacle.
 - **iPhone et iPad** — client complet et hôte (régie) en Swift, même protocole qu'Android : les deux se mélangent librement dans un même spectacle ; compilation depuis les sources avec Xcode (`ios/`).
-- **Outils de ligne (1.11)** — « toutes les lignes sont occupées », grésillements, appel coupé, léger clic quand la régie écoute ; le voisin de ligne peut taper sur le crochet pour demander la ligne ; le « faux numéro » relie deux inconnus ; à la fin chacun reçoit sa facture téléphonique et peut laisser une bouteille à la mer pour le public suivant. Depuis la 1.12 : téléphone à jetons (les appels coûtent des jetons gagnés en votant et en explorant), services automatiques sur numéros courts comme l'horloge parlante, lignes croisées et écrans qui suivent le bruit de la salle. Depuis la 1.13 : orchestre de sonneries (une mélodie répartie sur les téléphones) et appels à travers le temps (des abonnés de deux époques s'entendent à travers le bruit de la ligne).
+- **Outils de ligne (1.11)** — « toutes les lignes sont occupées », grésillements, appel coupé, léger clic quand la régie écoute ; le voisin de ligne peut taper sur le crochet pour demander la ligne ; le « faux numéro » relie deux inconnus ; à la fin chacun reçoit sa facture téléphonique et peut laisser une bouteille à la mer pour le public suivant. Depuis la 1.12 : téléphone à jetons (les appels coûtent des jetons gagnés en votant et en explorant), services automatiques sur numéros courts comme l'horloge parlante, lignes croisées et écrans qui suivent le bruit de la salle. Depuis la 1.13 : orchestre de sonneries (une mélodie répartie sur les téléphones) et appels à travers le temps (des abonnés de deux époques s'entendent à travers le bruit de la ligne). Depuis la 1.14 : standard à fiches façon 1935 (une opératrice relie les appels), prises téléphoniques (puce NFC ou QR qui appelle un numéro), salle fantôme de téléphones simulés pour répéter, et messages lus à voix haute.
 
 ## Démarrage rapide
 

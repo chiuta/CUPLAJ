@@ -6,7 +6,7 @@
 
 > **Party-line telephony for immersive theatre**
 
-_Version: 1.13.0 · Last update: 2026-12-11_
+_Version: 1.14.0 · Last update: 2026-12-11_
 
 CUPLAJ turns a fleet of ordinary Android phones into a private telephone exchange for immersive theatre. Organisers and actors talk to spectators (and to each other) over the venue's local Wi‑Fi — no cloud, no accounts, no ads. Its signature feature is the *cuplaj*: the shared **party line** of fixed telephones from the 1980s to about 2006, where two subscribers shared one line, rang with different cadences, and could overhear each other.
 
@@ -34,7 +34,7 @@ CUPLAJ turns a fleet of ordinary Android phones into a private telephone exchang
 - **Smart show (1.7)** — zones that follow the audience by sound, rules ("when someone enters zone 3, send them…"), a crowd meter, voice effects, captions, multilingual and personalised text, story branching.
 - **Stage tools (1.8)** — Art‑Net/DMX lights, MIDI, cue waves, whispering game, split secret, ghost tape, house‑lights safety cue, Morse by vibration, post‑show report.
 - **iPhone and iPad** — a full client and host (Control) in Swift, same protocol as Android, so both mix freely in one show; build from source with Xcode (`ios/`).
-- **Line tools (1.11)** — "all circuits busy", crackle on a line, a cut call, a faint click when the control listens in; the party-line neighbour can tap the hook to ask for the line; "wrong number" joins two strangers; at the end everyone gets a telephone bill, and can leave a message in a bottle for the next audience. Since 1.12: a coin telephone (calls cost tokens earned by voting and exploring), robot services on short numbers such as the speaking clock, crossed lines, and screens that follow the noise of the room. Since 1.13: a ring orchestra (a melody split across the phones) and calls across time (callers of different eras hear each other through line noise).
+- **Line tools (1.11)** — "all circuits busy", crackle on a line, a cut call, a faint click when the control listens in; the party-line neighbour can tap the hook to ask for the line; "wrong number" joins two strangers; at the end everyone gets a telephone bill, and can leave a message in a bottle for the next audience. Since 1.12: a coin telephone (calls cost tokens earned by voting and exploring), robot services on short numbers such as the speaking clock, crossed lines, and screens that follow the noise of the room. Since 1.13: a ring orchestra (a melody split across the phones) and calls across time (callers of different eras hear each other through line noise). Since 1.14: a 1935-style switchboard (an operator patches calls), telephone sockets (NFC tag or QR dials a number), a phantom audience of simulated phones for rehearsal, and messages read aloud.
 
 ## Quick start
 

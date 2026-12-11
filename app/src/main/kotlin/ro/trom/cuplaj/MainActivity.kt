@@ -96,6 +96,14 @@ class MainActivity : Activity() {
 
     /** Link de invitație: configurează tot și se alătură (sau începe căutarea dacă nu are adrese). */
     private fun handleInvite(i: Intent?) {
+        val d = i?.data
+        if (d != null && d.scheme == "cuplaj" && d.host == "socket") {
+            val id = (d.lastPathSegment ?: "").filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(24)
+            i.data = null
+            if (id.isNotEmpty() && App.connected) AlertDialog.Builder(this).setTitle(L.t("sock_call", id))
+                .setPositiveButton(L.t("ok")) { _, _ -> App.send(jo("t" to "socket", "id" to id)) }.setNegativeButton(L.t("cancel"), null).show()
+            return
+        }
         val inv = InviteLink.parse(i?.dataString) ?: return
         i?.data = null
         // un link poate veni de pe orice pagină web: fără confirmare nu se schimbă nimic și nu se conectează nimic
@@ -493,7 +501,7 @@ class MainActivity : Activity() {
         val items = listOf(
             L.t("line_congest", App.optCongest), L.t("line_trace", App.optTrace), L.t("line_noise"), L.t("line_cut"),
             L.t("line_wrong"), L.t("line_bill"), L.t("line_bottles"),
-            L.t("line_coins"), L.t("line_services"), L.t("line_cross"), L.t("line_breath"), L.t("line_orch"), L.t("line_gap")
+            L.t("line_coins"), L.t("line_services"), L.t("line_cross"), L.t("line_breath"), L.t("line_orch"), L.t("line_gap"), L.t("line_op"), L.t("line_sockets"), L.t("line_ghosts")
         )
         pick(L.t("line_tools"), items) { i ->
             when (i) {
@@ -530,6 +538,24 @@ class MainActivity : Activity() {
                         .setPositiveButton(L.t("ok")) { _, _ -> App.send(jo("t" to "orch", "to" to "all", "notes" to e.text.toString(), "step" to 350)) }.show()
                 }
                 12 -> App.send(jo("t" to "lineopt", "gap" to !App.optGap))
+                13 -> {
+                    val reqs = App.opReqs.toList()
+                    val labels = listOf(L.t(if (App.optOp) "op_off" else "op_on")) + reqs.map { it.second + " → " + it.third }
+                    pick(L.t("line_op"), labels) { j ->
+                        if (j == 0) App.send(jo("t" to "lineopt", "op" to !App.optOp))
+                        else { val r = reqs[j - 1]; App.send(jo("t" to "patch", "id" to r.first, "ok" to true)); App.opReqs.remove(r) }
+                    }
+                }
+                14 -> {
+                    val e = edit(L.t("sock_hint"), App.socketsText.ifEmpty { "bar; 101" })
+                    e.isSingleLine = false; e.minLines = 3
+                    AlertDialog.Builder(this).setTitle(L.t("line_sockets")).setMessage(L.t("sock_hint")).setView(e).setNegativeButton(L.t("cancel"), null)
+                        .setPositiveButton(L.t("ok")) { _, _ -> App.sendSockets(e.text.toString()) }.show()
+                }
+                15 -> pick(L.t("line_ghosts"), listOf("10", "25", "50", L.t("ghosts_stop"))) { j ->
+                    if (j == 3) { App.ghosts?.stop(); App.ghosts = null; toast(L.t("ghosts_off")) }
+                    else { App.ghosts?.stop(); App.ghosts = Ghosts(PORT, App.hubPin, App.room).also { it.start(listOf(10, 25, 50)[j]) }; toast(L.t("ghosts_on", listOf(10, 25, 50)[j])) }
+                }
                 6 -> pick(L.t("line_bottles"), listOf(L.t("bottles_ask"), L.t("bottles_release"), L.t("bottles_seal"), L.t("bottles_clear"))) { j ->
                     App.send(jo("t" to "bottles", "op" to listOf("ask", "release", "seal", "clear")[j]))
                 }

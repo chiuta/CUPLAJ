@@ -312,4 +312,33 @@ final class HubTests: XCTestCase {
         b.send(jo(["t": "answer"]))
         XCTAssertTrue(until { ba.last("gap")?.optInt("years") == 40 && bb.last("gap")?.optInt("era") == 1985 })
     }
+
+    func testSwitchboardAndSockets() {
+        let p = port()
+        let h = Hub(hubName: "T", pin: "123456", port: p)
+        h.start(); defer { h.stop() }
+        Thread.sleep(forTimeInterval: 0.3)
+        let (r, br) = client(p, id: "r", name: "Regie", role: "regie", pin: "123456"); defer { r.stop() }
+        let (a, ba) = client(p, id: "a", name: "Ana"); defer { a.stop() }
+        let (b, bb) = client(p, id: "b", name: "Bob"); defer { b.stop() }
+        XCTAssertTrue(until { br.last("welcome") != nil && ba.last("welcome") != nil && bb.last("welcome") != nil })
+        let nb = bb.last("welcome")!.optString("number")
+        r.send(jo(["t": "lineopt", "op": true]))
+        Thread.sleep(forTimeInterval: 0.3)
+        a.send(jo(["t": "dial", "number": nb]))
+        XCTAssertTrue(until { br.last("opreq") != nil && ba.last("ringback") != nil })
+        XCTAssertNil(bb.last("ring"))
+        let id = br.last("opreq")!.optInt("id")
+        r.send(jo(["t": "patch", "id": id, "ok": true]))
+        XCTAssertTrue(until { bb.last("ring") != nil && br.last("opdone") != nil })
+        b.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { ba.last("connected") != nil })
+        a.send(jo(["t": "hangup"]))
+        Thread.sleep(forTimeInterval: 0.3)
+        r.send(jo(["t": "lineopt", "op": false]))
+        r.send(jo(["t": "sockets", "list": [jo(["id": "bar", "num": nb])] as [Any]]))
+        XCTAssertTrue(until { br.last("socketsok")?.optInt("n") == 1 })
+        a.send(jo(["t": "socket", "id": "bar"]))
+        XCTAssertTrue(until { bb.last("ring") != nil })
+    }
 }

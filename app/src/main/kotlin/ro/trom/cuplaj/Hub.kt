@@ -130,6 +130,11 @@ class Hub(
     private var showNo = 1    // numărul reprezentației (pentru mesajele în sticlă)
     private var coinsOn = false   // spectatorii plătesc o fisă pentru fiecare convorbire legată
     private var coinStart = 3
+    private var opOn = false                       // centrala cu fișe: apelurile spectatorilor trec printr-un operator
+    private class OpReq(val id: Int, val from: Peer, val to: String, val at: Long)
+    private val opQ = ArrayList<OpReq>()
+    private var opSeq = 0
+    private val sockets = LinkedHashMap<String, String>() // priză (etichetă NFC/QR) → număr
     private val services = LinkedHashMap<String, Pair<String, String>>() // număr scurt → (nume, text rostit)
     private val cross = HashSet<String>()  // perechi „idA|idB” de telefoane cu firele încrucișate
 
@@ -217,7 +222,8 @@ class Hub(
         return jo(
             "peers" to arr, "nReg" to nReg, "nAct" to nAct, "nSpec" to nSpec, "lineSeq" to lineSeq, "srcSeq" to srcSeq,
             "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
-            "congest" to congest, "gapOn" to gapOn, "trace" to trace, "showNo" to showNo, "coinsOn" to coinsOn, "coinStart" to coinStart,
+            "congest" to congest, "gapOn" to gapOn, "opOn" to opOn, "trace" to trace, "showNo" to showNo, "coinsOn" to coinsOn, "coinStart" to coinStart,
+            "sockets" to JSONArray().also { a -> for ((i, n) in sockets) a.put(jo("id" to i, "num" to n)) },
             "services" to JSONArray().also { a -> for ((n, s) in services) a.put(jo("num" to n, "name" to s.first, "text" to s.second)) },
             "bottles" to JSONArray().also { a -> for (b in bottles) a.put(jo("s" to b.first, "x" to b.second)) }
         ).toString()
@@ -239,6 +245,8 @@ class Hub(
         showNo = o.optInt("showNo", 1).coerceIn(1, 100000)
         coinsOn = o.optBoolean("coinsOn")
         coinStart = o.optInt("coinStart", 3).coerceIn(0, 20)
+        opOn = o.optBoolean("opOn")
+        setSockets(o.optJSONArray("sockets"))
         setServices(o.optJSONArray("services"))
         o.optJSONArray("bottles")?.let { a ->
             for (i in 0 until minOf(a.length(), 200)) a.optJSONObject(i)?.let { bottles.add(Pair(it.optInt("s"), clean(it.optString("x"), 200))) }
@@ -766,7 +774,7 @@ class Hub(
         }
         return jo("t" to "peers", "list" to arr, "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
             "congest" to congest, "gap" to gapOn, "trace" to trace, "showNo" to showNo, "bottles" to bottles.size,
-            "coinsOn" to coinsOn, "coinStart" to coinStart, "services" to services.size, "cross" to cross.size)
+            "coinsOn" to coinsOn, "coinStart" to coinStart, "services" to services.size, "cross" to cross.size, "op" to opOn, "opq" to opQ.size, "sockets" to sockets.size)
     }
 
     private fun broadcastPeers() {
@@ -1048,6 +1056,7 @@ class Hub(
             "peers" -> if (isStaff(p)) sendTo(p, peersJson())
             "lineopt" -> if (reg) {
                 if (m.has("gap")) gapOn = m.optBoolean("gap")
+                if (m.has("op")) { opOn = m.optBoolean("op"); if (!opOn) { for (r in opQ) sendTo(r.from, jo("t" to "busy")); opQ.clear() } }
                 congest = m.optInt("congest", congest).coerceIn(0, 100)
                 trace = m.optInt("trace", trace).coerceIn(0, 3)
                 if (m.has("coins")) {
@@ -1090,6 +1099,26 @@ class Hub(
                 persist()
                 sendTo(p, jo("t" to "servicesok", "n" to services.size))
                 broadcastPeers()
+            }
+            "sockets" -> if (reg) {
+                setSockets(m.optJSONArray("list"))
+                persist()
+                sendTo(p, jo("t" to "socketsok", "n" to sockets.size))
+                broadcastPeers()
+            }
+            "socket" -> {
+                val num = sockets[m.optString("id").filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(24)]
+                if (num == null) sendTo(p, jo("t" to "unknown")) else { dial(p, num); broadcastPeers() }
+            }
+            "patch" -> if (isStaff(p)) {
+                val r = opQ.firstOrNull { it.id == m.optInt("id") }
+                if (r != null) {
+                    opQ.remove(r)
+                    if (m.optBoolean("ok", true) && r.from.online && r.from.callId == 0) dial(r.from, r.to, true)
+                    else sendTo(r.from, jo("t" to "busy"))
+                    for (s in peers.values) if (isStaff(s)) sendTo(s, jo("t" to "opdone", "id" to r.id))
+                    broadcastPeers()
+                }
             }
             "cross" -> if (reg) {
                 if (m.optBoolean("clear")) cross.clear()
@@ -1186,6 +1215,17 @@ class Hub(
     private fun crossed(q: Peer) = cross.any { it.startsWith(q.id + "|") || it.endsWith("|" + q.id) }
 
     /** Numere scurte la care răspunde un robot: „958; Ora exactă; Ora exactă este {time}”. */
+    private fun setSockets(a: JSONArray?) {
+        sockets.clear()
+        if (a == null) return
+        for (i in 0 until minOf(a.length(), 60)) {
+            val o = a.optJSONObject(i) ?: continue
+            val id = o.optString("id").filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(24)
+            val num = o.optString("num").filter { it.isDigit() }.take(16)
+            if (id.isNotEmpty() && num.isNotEmpty()) sockets[id] = num
+        }
+    }
+
     private fun setServices(a: JSONArray?) {
         services.clear()
         if (a == null) return
@@ -1302,7 +1342,7 @@ class Hub(
         }
     }
 
-    private fun dial(p: Peer, number: String) {
+    private fun dial(p: Peer, number: String, viaOp: Boolean = false) {
         p.nCalls++
         if (number.isEmpty() || number.length > 16 || p.callId != 0) return
         if (!p.offhook) {
@@ -1315,6 +1355,19 @@ class Hub(
             sendTo(p, jo("t" to "service", "num" to number, "name" to svc.first, "text" to expandTokens(svc.second, p.name, p.number).replace("{time}", time)))
             p.rec(number, svc.first, 0, "out")
             logEvent("serviciu " + number + " ← " + label(p))
+            return
+        }
+        if (opOn && !viaOp && p.role == "spectator" && !number.startsWith("0")) {
+            // centrala cu fișe: cererea așteaptă un operator care „înfige fișa”
+            val to = peers.values.firstOrNull { it.number == number }
+            if (to == null || !to.online || to === p) { sendTo(p, jo("t" to "unknown")); return }
+            if (opQ.any { it.from === p }) return
+            if (opQ.size >= 30 || peers.values.none { isStaff(it) && it.online }) { sendTo(p, jo("t" to "busy")); return }
+            val r = OpReq(++opSeq, p, number, System.currentTimeMillis())
+            opQ.add(r)
+            sendTo(p, jo("t" to "ringback"))
+            for (s in peers.values) if (isStaff(s) && s.online) sendTo(s, jo("t" to "opreq", "id" to r.id, "from" to p.number, "fromName" to p.name, "to" to number, "toName" to to.name))
+            logEvent("centrală: " + label(p) + " cere " + number)
             return
         }
         // prefixul 0 = ieșire prin poarta SIP/VoIP (doar echipa; pe o linie reală costă bani)
@@ -1527,9 +1580,18 @@ class Hub(
         logEvent("încheiat " + label(c.a) + " ↔ " + label(c.b) + " [" + why + (if (c.connected) ", ${dur}s" else "") + "]")
     }
 
+    /** Abonatul a închis (sau a căzut) cât aștepta operatorul: cererea dispare și de la echipă. */
+    private fun dropOp(p: Peer) {
+        val gone = opQ.filter { it.from === p }
+        if (gone.isEmpty()) return
+        opQ.removeAll(gone.toSet())
+        for (r in gone) for (s in peers.values) if (isStaff(s) && s.online) sendTo(s, jo("t" to "opdone", "id" to r.id))
+    }
+
     private fun hangup(p: Peer) {
         val c = calls[p.callId]
         if (c == null) {
+            dropOp(p)
             reset(p)
             return
         }

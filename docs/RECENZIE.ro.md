@@ -147,7 +147,7 @@ Ideile 9, 10 și 13 cer cel mai puțin cod raportat la efectul scenic. Ideile 6,
 
 Înaintea pasului 2 trebuie adăugat un ecran de acord care spune publicului că regia poate asculta și înregistra.
 
-## Starea ideilor (la versiunea 1.13.0)
+## Starea ideilor (la versiunea 1.14.0)
 
 | Nr. | Idee | Stare |
 | --- | --- | --- |
@@ -163,7 +163,11 @@ Ideile 9, 10 și 13 cer cel mai puțin cod raportat la efectul scenic. Ideile 6,
 | 17 | Sala care respiră | Făcut în 1.12.0 pentru lumina ecranelor; fără ieșire DMX |
 | 15 | Orchestra de sonerii | Făcut în 1.13.0: melodie împărțită pe telefoane, cu sincronizare prin rețea, nu prin ceas comun |
 | 13 | Apel peste timp | Făcut parțial în 1.13.0: zgomot și mesajul „peste N ani”; fără întârziere și filtru de voce |
-| 1–5, 14, 16, 20 | Celelalte | Nefăcute |
+| 5 | Centrala cu fișe | Făcut în 1.14.0: operator care leagă sau refuză; fără epoca 1935 separată și fără panou grafic cu fișe |
+| 14 | Priza de telefon | Făcut în 1.14.0 prin link `cuplaj://socket/id` (etichetă NFC sau QR), cu confirmare; fără citire NFC proprie |
+| 1 | Sala-fantomă | Făcut în 1.14.0 pe regia Android: 10, 25 sau 50 de telefoane simulate |
+| 20 | Convorbirea citită | Făcut doar pentru mesaje citite cu voce; transcrierea convorbirilor în direct nu e făcută |
+| 2, 3, 4, 16 | Celelalte | Nefăcute |
 
 Toate cele de mai sus sunt verificate doar prin teste automate, nu pe telefoane reale.
 

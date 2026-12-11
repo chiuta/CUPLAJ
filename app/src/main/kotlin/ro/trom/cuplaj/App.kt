@@ -127,6 +127,26 @@ object App {
     var bill: JSONObject? = null
     var optCongest = 0
     var optGap = false
+    var optOp = false
+    var socketsText = ""
+    var readAloud = false
+    val opReqs = ArrayList<Triple<Int, String, String>>()   // id, „de la”, „la”
+    var ghosts: Ghosts? = null
+    fun toggleGhosts(n: Int): Boolean {
+        val g = ghosts
+        if (g != null && g.running) { g.stop(); ghosts = null; return false }
+        ghosts = Ghosts(PORT, hubPin, room).also { it.start(n) }
+        return true
+    }
+    fun sendSockets(text: String) {
+        socketsText = text
+        val arr = org.json.JSONArray()
+        for (l in text.lines()) {
+            val p = l.split(";", limit = 2).map { it.trim() }
+            if (p.size == 2) arr.put(jo("id" to p[0], "num" to p[1]))
+        }
+        send(jo("t" to "sockets", "list" to arr))
+    }
     var optTrace = 0
     var intervening = false
     var ringNum = ""
@@ -174,6 +194,7 @@ object App {
         role = p.getString("role", "spectator") ?: "spectator"
         hubHost = p.getString("host", "") ?: ""
         era = p.getInt("era", 1995)
+        readAloud = p.getBoolean("readaloud", false)
         room = p.getString("room", "") ?: ""
         textScale = p.getFloat("scale", 1f)
         L.lang = p.getString("lang", null) ?: L.detect()
@@ -215,7 +236,7 @@ object App {
     }
 
     fun saveProfile() {
-        prefs().edit().putString("name", myName).putString("role", role).putString("host", hubHost)
+        prefs().edit().putBoolean("readaloud", readAloud).putString("name", myName).putString("role", role).putString("host", hubHost)
             .putInt("era", era).putString("apin", apin).putString("room", room).apply()
     }
 
@@ -691,6 +712,7 @@ object App {
                 optP2p = m.optInt("p2p", 1)
                 optCongest = m.optInt("congest")
                 optGap = m.optBoolean("gap")
+                optOp = m.optBoolean("op")
                 optTrace = m.optInt("trace")
                 optCoins = m.optBoolean("coinsOn")
                 optCross = m.optInt("cross")
@@ -703,6 +725,7 @@ object App {
             }
             "msg" -> {
                 msgs.add(Msg(m.optString("from"), m.optString("num"), m.optString("text"), false, m.optString("to")))
+                if (readAloud) Voice.speak(ctx, (m.optString("from") + ". " + m.optString("text")).filter { it >= ' ' }.take(300), L.lang)
                 playout.effect(Fx.beep(1000, 90))
                 vibrate(200)
                 notify("msg")
@@ -793,6 +816,14 @@ object App {
                 enter("talking")
                 Voice.speak(ctx, m.optString("text").filter { it >= ' ' }.take(300), L.lang)
             }
+            "opreq" -> {
+                opReqs.removeAll { it.first == m.optInt("id") }
+                if (opReqs.size < 30) opReqs.add(Triple(m.optInt("id"), m.optString("from") + " " + m.optString("fromName").filter { it >= ' ' }.take(30), m.optString("to") + " " + m.optString("toName").filter { it >= ' ' }.take(30)))
+                playout.effect(Fx.beep(1200, 80)); vibrate(120)
+                notify("toast:" + L.t("op_new", opReqs.size))
+            }
+            "opdone" -> opReqs.removeAll { it.first == m.optInt("id") }
+            "socketsok" -> notify("toast:" + L.t("sock_saved", m.optInt("n")))
             "servicesok" -> notify("toast:" + L.t("svc_saved", m.optInt("n")))
             "crossres" -> notify("toast:" + L.t("cross_n", m.optInt("n")))
             "lineq" -> { lineNoise = m.optInt("level").coerceIn(0, 3); ui.removeCallbacks(crackle); if (lineNoise > 0) ui.postDelayed(crackle, 400) }

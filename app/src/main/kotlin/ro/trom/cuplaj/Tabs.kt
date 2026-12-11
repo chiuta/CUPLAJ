@@ -164,6 +164,7 @@ class PhoneTab(a: MainActivity) : Tab(a) {
         kb.visibility = View.GONE
         knockBtn = kb
         col.addView(kb, lpw(h = a.dp(48), top = 8, a = a))
+        col.addView(a.btn(L.t("btn_readaloud"), BTN) { App.readAloud = !App.readAloud; App.saveProfile(); App.notify("toast:" + L.t(if (App.readAloud) "readaloud_on" else "readaloud_off")) }, lpw(h = a.dp(44), top = 8, a = a))
         val yb = a.btn(L.t("btn_yield"), ACC) { App.yieldLine() }
         yb.visibility = View.GONE
         yieldBtn = yb

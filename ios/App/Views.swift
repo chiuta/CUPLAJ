@@ -332,6 +332,12 @@ struct RegieTab: View {
                     Button(L.t("line_services")) { svcText = m.servicesText.isEmpty ? L.t("svc_default") : m.servicesText; showSvc = true }
                     Button(L.t("cross_clear")) { m.send(jo(["t": "cross", "clear": true])) }
                     Button(L.t("line_orch")) { orchText = "E5 E5 - E5 - C5 E5 - G5 - - - G4"; showOrch = true }
+                    Menu(L.t("line_op")) {
+                        Button(L.t(m.optOp ? "op_off" : "op_on")) { m.send(jo(["t": "lineopt", "op": !m.optOp])) }
+                        ForEach(m.opReqs, id: \.0) { r in
+                            Button(r.1 + " → " + r.2) { m.send(jo(["t": "patch", "id": r.0, "ok": true])); m.opReqs.removeAll { $0.0 == r.0 } }
+                        }
+                    }
                     Button(L.t("line_gap")) { m.send(jo(["t": "lineopt", "gap": !m.optGap])) }
                     Menu(L.t("line_breath")) {
                         Button(L.t("breath_noise")) { m.setBreath("noise") }

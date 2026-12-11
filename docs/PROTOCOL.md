@@ -184,3 +184,15 @@ A spectator with no tokens who dials gets `nocoin`. Dialling a service returns `
 | `lineopt` (control) | `gap` true/false | Turns calls across time on or off; `peers` carries `gap` |
 
 When `gap` is on and two callers of different era kinds connect, both get `lineq {level:2}` and `gap {years, era}` (the other side's era); at hangup `lineq` returns to the phone's own noise level.
+
+## v1.14: switchboard, sockets
+
+| Message | Fields | Effect |
+|---|---|---|
+| `lineopt` (control) | `op` true/false | Turns the switchboard on or off; turning it off sends `busy` to waiting callers |
+| `opreq` (hub → staff) | `id`, `from`, `fromName`, `to`, `toName` | A spectator's call is waiting (30 at most, one per caller) |
+| `patch` (staff) | `id`, `ok` | Connects (`ok` true) or refuses; every staff phone then gets `opdone {id}`, also when the caller hangs up first |
+| `sockets` (control) | `list:[{id,num}]`, 60 at most | Reply `socketsok {n}`; ids are letters, digits, `-`, `_` (24) |
+| `socket` (any) | `id` | Dials the mapped number as if the phone had dialled it; unknown id gives `unknown` |
+
+The staff `peers` list adds `op`, `opq`, `sockets`. The phantom audience uses only the ordinary client messages.

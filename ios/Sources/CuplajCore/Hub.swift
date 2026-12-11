@@ -125,6 +125,11 @@ public final class Hub {
     private var congest = 0, trace = 0, showNo = 1
     private var gapOn = false
     private var coinsOn = false, coinStart = 3
+    private var opOn = false
+    private final class OpReq { let id: Int; let from: Peer; let to: String; init(_ i: Int, _ f: Peer, _ t: String) { id = i; from = f; to = t } }
+    private var opQ = [OpReq]()
+    private var opSeq = 0
+    private var sockets = [(String, String)]()
     private var services = [(String, String, String)]()   // (number, name, spoken text)
     private var cross = Set<String>()                      // "idA|idB" pairs of phones with crossed lines
     /// Seconds out of every 7 during which the foreign call is heard (public for tests).
@@ -217,7 +222,8 @@ public final class Hub {
         }
         return jsonString(jo(["peers": arr, "nReg": nReg, "nAct": nAct, "nSpec": nSpec, "lineSeq": lineSeq, "srcSeq": srcSeq,
                               "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode,
-                              "congest": congest, "gapOn": gapOn, "trace": trace, "showNo": showNo, "coinsOn": coinsOn, "coinStart": coinStart,
+                              "congest": congest, "gapOn": gapOn, "opOn": opOn, "trace": trace, "showNo": showNo, "coinsOn": coinsOn, "coinStart": coinStart,
+                              "sockets": sockets.map { jo(["id": $0.0, "num": $0.1]) } as [Any],
                               "services": services.map { jo(["num": $0.0, "name": $0.1, "text": $0.2]) } as [Any],
                               "bottles": bottles.map { jo(["s": $0.0, "x": $0.1]) } as [Any]]))
     }
@@ -235,6 +241,8 @@ public final class Hub {
         showNo = min(max(o.optInt("showNo", 1), 1), 100000)
         coinsOn = o.optBool("coinsOn")
         coinStart = min(max(o.optInt("coinStart", 3), 0), 20)
+        opOn = o.optBool("opOn")
+        setSockets(o.optArray("sockets"))
         setServices(o.optArray("services"))
         for e in (o.optArray("bottles") ?? []).prefix(200) {
             if let j = e as? JSONObject { bottles.append((j.optInt("s"), cleanText(j.optString("x"), 200))) }
@@ -697,7 +705,7 @@ public final class Hub {
         }
         return jo(["t": "peers", "list": arr, "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode,
                    "congest": congest, "gap": gapOn, "trace": trace, "showNo": showNo, "bottles": bottles.count,
-                   "coinsOn": coinsOn, "coinStart": coinStart, "services": services.count, "cross": cross.count])
+                   "coinsOn": coinsOn, "coinStart": coinStart, "services": services.count, "cross": cross.count, "op": opOn, "opq": opQ.count, "sockets": sockets.count])
     }
 
     private func broadcastPeers() {
@@ -965,6 +973,7 @@ public final class Hub {
         case "lineopt":
             if reg {
                 if m["gap"] != nil { gapOn = m.optBool("gap") }
+                if m["op"] != nil { opOn = m.optBool("op"); if !opOn { for r in opQ { sendTo(r.from, jo(["t": "busy"])) }; opQ.removeAll() } }
                 congest = min(max(m.optInt("congest", congest), 0), 100)
                 trace = min(max(m.optInt("trace", trace), 0), 3)
                 if m["coins"] != nil {
@@ -1001,6 +1010,23 @@ public final class Hub {
             if reg && coinsOn {
                 let add = min(max(m.optInt("add"), -5), 5)
                 for q in targets(cleanText(m.optString("to"), 60), nil) where q.role == "spectator" { earn(q, add) }
+                broadcastPeers()
+            }
+        case "sockets":
+            if reg {
+                setSockets(m.optArray("list"))
+                persist()
+                sendTo(p, jo(["t": "socketsok", "n": sockets.count]))
+                broadcastPeers()
+            }
+        case "socket":
+            let sid = String(m.optString("id").filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }.prefix(24))
+            if let s = sockets.first(where: { $0.0 == sid }) { dial(p, s.1); broadcastPeers() } else { sendTo(p, jo(["t": "unknown"])) }
+        case "patch":
+            if isStaff(p), let r = opQ.first(where: { $0.id == m.optInt("id") }) {
+                opQ.removeAll { $0 === r }
+                if m.optBool("ok", true) && r.from.online && r.from.callId == 0 { dial(r.from, r.to, true) } else { sendTo(r.from, jo(["t": "busy"])) }
+                for s in plist() where isStaff(s) && s.online { sendTo(s, jo(["t": "opdone", "id": r.id])) }
                 broadcastPeers()
             }
         case "services":
@@ -1111,6 +1137,23 @@ public final class Hub {
     private func crossed(_ q: Peer) -> Bool { cross.contains { $0.hasPrefix(q.id + "|") || $0.hasSuffix("|" + q.id) } }
 
     /// Short numbers answered by a robot: number, name, spoken text.
+    private func setSockets(_ a: [Any]?) {
+        sockets.removeAll()
+        for e in (a ?? []).prefix(60) {
+            guard let o = e as? JSONObject else { continue }
+            let id = String(o.optString("id").filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }.prefix(24))
+            let num = String(o.optString("num").filter { $0.isASCII && $0.isNumber }.prefix(16))
+            if !id.isEmpty && !num.isEmpty { sockets.removeAll { $0.0 == id }; sockets.append((id, num)) }
+        }
+    }
+
+    private func dropOp(_ p: Peer) {
+        let gone = opQ.filter { $0.from === p }
+        if gone.isEmpty { return }
+        opQ.removeAll { $0.from === p }
+        for r in gone { for s in plist() where isStaff(s) && s.online { sendTo(s, jo(["t": "opdone", "id": r.id])) } }
+    }
+
     private func setServices(_ a: [Any]?) {
         services.removeAll()
         for e in (a ?? []).prefix(12) {
@@ -1220,7 +1263,7 @@ public final class Hub {
         }
     }
 
-    private func dial(_ p: Peer, _ number: String) {
+    private func dial(_ p: Peer, _ number: String, _ viaOp: Bool = false) {
         p.nCalls += 1
         if number.isEmpty || number.count > 16 || p.callId != 0 { return }
         if !p.offhook {
@@ -1235,6 +1278,18 @@ public final class Hub {
             sendTo(p, jo(["t": "service", "num": number, "name": svc.1, "text": text]))
             p.rec(number, svc.1, 0, "out")
             logEvent("serviciu " + number + " ← " + label(p))
+            return
+        }
+        if opOn && !viaOp && p.role == "spectator" && !number.hasPrefix("0") {
+            guard let to = plist().first(where: { $0.number == number }), to.online, to !== p else { sendTo(p, jo(["t": "unknown"])); return }
+            if opQ.contains(where: { $0.from === p }) { return }
+            if opQ.count >= 30 || !plist().contains(where: { isStaff($0) && $0.online }) { sendTo(p, jo(["t": "busy"])); return }
+            opSeq += 1
+            let r = OpReq(opSeq, p, number)
+            opQ.append(r)
+            sendTo(p, jo(["t": "ringback"]))
+            for s in plist() where isStaff(s) && s.online { sendTo(s, jo(["t": "opreq", "id": r.id, "from": p.number, "fromName": p.name, "to": number, "toName": to.name])) }
+            logEvent("centrală: " + label(p) + " cere " + number)
             return
         }
         var dest = ""
@@ -1404,7 +1459,7 @@ public final class Hub {
     }
 
     private func hangup(_ p: Peer) {
-        guard let c = calls[p.callId] else { reset(p); return }
+        guard let c = calls[p.callId] else { dropOp(p); reset(p); return }
         if p.listening {
             c.listeners.removeAll { $0 === p }
             let wasSilent = p.silent

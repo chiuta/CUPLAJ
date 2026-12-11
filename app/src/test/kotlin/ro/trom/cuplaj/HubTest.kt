@@ -590,6 +590,11 @@ class HubTest {
     }
 
     @Test
+    fun centrala() {
+        assertEquals(0L, runOp().toLong())
+    }
+
+    @Test
     fun v17() {
         assertEquals(0L, runV17().toLong())
     }
@@ -1671,5 +1676,64 @@ fun runOrch(): Int {
     check("aceeași epocă: fără mesaj", a.next("gap", 300) == null)
     hub.stop()
     println(if (fails == 0) "ORCHESTRA OK" else "ORCHESTRA ESECURI: $fails")
+    return fails
+}
+
+fun runOp(): Int {
+    fails = 0
+    val port = TP + 40
+    var saved = ""
+    val hub = Hub("H", "1234", "", port, null, false)
+    hub.onPersist = { saved = it }
+    hub.start(); Thread.sleep(400)
+    val r = C("hr", "Regie", "regie", room = "", port = port)
+    val a = C("ha", "Ana", "spectator", room = "", port = port)
+    val b = C("hb", "Bob", "spectator", room = "", port = port)
+    val c = C("hc", "Cora", "spectator", room = "", port = port)
+    a.send("t" to "lineopt", "op" to true)
+    check("spectatorul nu poate porni centrala", a.send("t" to "dial", "number" to b.number).let { b.next("ring") != null })
+    a.send("t" to "hangup"); b.send("t" to "hangup"); Thread.sleep(200); a.drain(); b.drain(); r.drain()
+    r.send("t" to "lineopt", "op" to true); Thread.sleep(250)
+    a.send("t" to "dial", "number" to b.number)
+    val rq = r.next("opreq")
+    check("cu centrala pornită cererea ajunge la regie, nu sună la Bob", rq != null && rq.getString("to") == b.number && b.next("ring", 300) == null && a.next("ringback") != null)
+    c.send("t" to "patch", "id" to (rq?.getInt("id") ?: 0), "ok" to true)
+    check("spectatorul nu poate lega apeluri", b.next("ring", 300) == null)
+    r.send("t" to "patch", "id" to (rq?.getInt("id") ?: 0), "ok" to true)
+    check("operatorul leagă: acum sună la Bob", b.next("ring") != null)
+    check("cererea e ștearsă de la echipă", r.next("opdone") != null)
+    b.send("t" to "answer"); a.next("connected")
+    a.send("t" to "hangup"); a.next("ended"); b.next("ended")
+    // refuz
+    c.send("t" to "dial", "number" to a.number)
+    val r2 = r.next("opreq")!!
+    r.send("t" to "patch", "id" to r2.getInt("id"), "ok" to false)
+    check("refuzul dă ocupat", c.next("busy") != null && a.next("ring", 300) == null)
+    // abandon
+    c.send("t" to "dial", "number" to a.number); val r3 = r.next("opreq")!!
+    c.send("t" to "hangup"); Thread.sleep(200)
+    check("cererea abandonată dispare", r.next("opdone") != null)
+    r.send("t" to "patch", "id" to r3.getInt("id"), "ok" to true)
+    check("legarea unei cereri abandonate nu sună pe nimeni", a.next("ring", 400) == null)
+    // prize
+    r.send("t" to "lineopt", "op" to false)
+    r.send("t" to "sockets", "list" to org.json.JSONArray().put(jo("id" to "bar", "num" to b.number)).put(jo("id" to "x y!", "num" to a.number)))
+    check("prizele se salvează (2)", r.next("socketsok")?.getInt("n") == 2)
+    a.send("t" to "socket", "id" to "bar")
+    check("atingerea prizei sună numărul legat", b.next("ring") != null)
+    a.send("t" to "hangup"); Thread.sleep(150)
+    c.send("t" to "socket", "id" to "nu-exista")
+    check("priză necunoscută", c.next("unknown") != null)
+    check("starea se salvează", saved.contains("\"sockets\"") && saved.contains("bar"))
+    hub.stop()
+    // fantome
+    val h2 = Hub("H2", "1234", "", port + 1, null, false); h2.start(); Thread.sleep(400)
+    val g = Ghosts(port + 1, "1234", "")
+    g.start(8)
+    Thread.sleep(9000)
+    check("fantomele intră în hub (8)", g.joined.get() == 8)
+    check("fantomele sună, răspund și votează", g.dials.get() > 0 && g.answers.get() > 0)
+    g.stop(); h2.stop()
+    println(if (fails == 0) "CENTRALA OK" else "CENTRALA ESECURI: $fails")
     return fails
 }

@@ -2,6 +2,17 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## 1.14.0 — 2026‑12‑11
+
+Fourth batch of ideas from the December review:
+
+* **Switchboard (1935)**: when the control turns it on, a spectator's call is not connected at once; the caller hears ringback while every staff phone gets a request (`opreq`) and an operator patches it or refuses it (*busy*). A request whose caller hangs up disappears. Android control and iPhone control.
+* **Telephone sockets**: the control maps socket ids to numbers (`bar; 101`); an NFC tag or QR code holding `cuplaj://socket/bar` makes the phone ask *Call from socket bar?* and dial the number after a tap on OK. The confirmation is deliberate: a web page can open the same link. Android reads the link; iPhone has the hub side only.
+* **Phantom audience (Android control)**: 10, 25 or 50 simulated spectators join the hub on the control phone, call each other, answer, hang up, vote in polls, change zone and send silent audio, for rehearsals and load tests. They are real connections, so they count in the peer list and in the show log.
+* **Messages read aloud (Android)**: a button on the phone tab; received texts are spoken by the system voice, for blind and low-vision spectators. It is not live captioning of calls; that needs a speech-recognition engine and is not done.
+* 15 new strings in 8 languages; tests: Kotlin `runOp` (also starts 8 phantoms), Swift `testSwitchboardAndSockets`.
+* Not done yet: 2 hot standby hub, 3 browser client without installation, 4 timeline editor, 16 ultrasound handover, live captions, voice version of the message in a bottle.
+
 ## 1.13.0 — 2026‑12‑11
 
 Third batch of ideas from the December review, on Android and iPhone:

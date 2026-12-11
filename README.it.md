@@ -6,7 +6,7 @@
 
 > **Telefonia a linea condivisa per il teatro immersivo**
 
-_Versione: 1.13.0 · Ultimo aggiornamento: 2026-12-11_
+_Versione: 1.14.0 · Ultimo aggiornamento: 2026-12-11_
 
 CUPLAJ trasforma una flotta di normali telefoni Android in una centralina telefonica privata per il teatro immersivo. Organizzatori e attori parlano con gli spettatori (e tra loro) tramite il Wi‑Fi locale del luogo — senza cloud, senza account, senza pubblicità. La sua funzione distintiva è il *cuplaj*: la **linea condivisa** dei telefoni fissi dagli anni '80 fino al 2006 circa, in cui due abbonati dividevano la stessa linea, squillavano con cadenze diverse e potevano ascoltarsi a vicenda.
 
@@ -34,7 +34,7 @@ CUPLAJ trasforma una flotta di normali telefoni Android in una centralina telefo
 - **Spettacolo intelligente (1.7)** — zone che seguono il pubblico col suono, regole («quando qualcuno entra nella zona 3, invia…»), contatore del pubblico, effetti voce, sottotitoli, testo multilingue e personalizzato, ramificazione della storia.
 - **Strumenti di scena (1.8)** — luci Art‑Net/DMX, MIDI, onda di cue, telefono senza fili, segreto frammentato, registratore fantasma, cue di sicurezza (luci di sala), Morse a vibrazione, rapporto post‑spettacolo.
 - **iPhone e iPad** — client completo e host (regia) in Swift, stesso protocollo di Android: i due si mescolano liberamente nello stesso spettacolo; si compila dai sorgenti con Xcode (`ios/`).
-- **Strumenti di linea (1.11)** — «tutte le linee sono occupate», fruscii sulla linea, chiamata interrotta, un lieve clic quando la regia ascolta; il vicino di linea può battere sulla forcella per chiedere la linea; il «numero sbagliato» collega due sconosciuti; alla fine ognuno riceve la bolletta telefonica e può lasciare un messaggio in bottiglia per il pubblico successivo. Dalla 1.12: telefono a gettoni (le chiamate costano gettoni guadagnati votando ed esplorando), servizi automatici su numeri brevi come l'ora esatta, linee incrociate e schermi che seguono il rumore della sala. Dalla 1.13: orchestra di suonerie (una melodia divisa tra i telefoni) e chiamate nel tempo (abbonati di epoche diverse si sentono attraverso il rumore di linea).
+- **Strumenti di linea (1.11)** — «tutte le linee sono occupate», fruscii sulla linea, chiamata interrotta, un lieve clic quando la regia ascolta; il vicino di linea può battere sulla forcella per chiedere la linea; il «numero sbagliato» collega due sconosciuti; alla fine ognuno riceve la bolletta telefonica e può lasciare un messaggio in bottiglia per il pubblico successivo. Dalla 1.12: telefono a gettoni (le chiamate costano gettoni guadagnati votando ed esplorando), servizi automatici su numeri brevi come l'ora esatta, linee incrociate e schermi che seguono il rumore della sala. Dalla 1.13: orchestra di suonerie (una melodia divisa tra i telefoni) e chiamate nel tempo (abbonati di epoche diverse si sentono attraverso il rumore di linea). Dalla 1.14: centralino a spine in stile 1935 (un'operatrice collega le chiamate), prese telefoniche (tag NFC o QR che chiama un numero), sala fantasma di telefoni simulati per le prove e messaggi letti ad alta voce.
 
 ## Avvio rapido
 
