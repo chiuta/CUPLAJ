@@ -30,7 +30,7 @@ final class AppModel: ObservableObject {
     @Published var pin = ""
     @Published var room = ""
     @Published var joinKey = ""
-    @Published var era = 1990 { didSet { UserDefaults.standard.set(era, forKey: "era") } }
+    @Published var era = 1990 { didSet { UserDefaults.standard.set(era, forKey: "era"); if connected { send(jo(["t": "myera", "era": era])) } } }
     @Published var speaker = false
     @Published var lang = "en" { didSet { L.lang = lang; UserDefaults.standard.set(lang, forKey: "lang") } }
     @Published var scale: Double = 1.0 { didSet { UserDefaults.standard.set(scale, forKey: "scale") } }
@@ -89,6 +89,7 @@ final class AppModel: ObservableObject {
     @Published var billText = ""
     @Published var bottleAsk = false
     @Published var optCongest = 0
+    @Published var optGap = false
     @Published var optTrace = 0
     var lineNoise = 0
     private var crackleWork: DispatchWorkItem?
@@ -339,6 +340,7 @@ final class AppModel: ObservableObject {
     private func handle(_ m: JSONObject) {
         switch m.optString("t") {
         case "welcome":
+            send(jo(["t": "myera", "era": era]))
             number = m.optString("number")
             let fx = m.optString("fx")
             myFx = VoiceFx.KINDS.contains(fx) ? VoiceFx(fx) : nil
@@ -369,7 +371,7 @@ final class AppModel: ObservableObject {
                          muted: $0.optBool("muted"), bat: $0.optInt("bat", -1), zone: $0.optInt("zone"), fx: $0.optString("fx"),
                          noise: $0.optInt("noise"), nl: $0.optInt("nl"), nk: $0.optInt("nk"), ny: $0.optInt("ny"), coins: $0.optInt("coins", -1))
             }
-            optCongest = m.optInt("congest"); optTrace = m.optInt("trace")
+            optGap = m.optBool("gap"); optCongest = m.optInt("congest"); optTrace = m.optInt("trace")
             optListen = m.optBool("listen", true); optClick = m.optBool("click", true); optPeerMsg = m.optBool("peerMsg", true); optP2p = m.optInt("p2p", 1)
         case "log":
             log.append(m.optString("line")); if log.count > 500 { log.removeFirst() }
@@ -453,6 +455,15 @@ final class AppModel: ObservableObject {
             _ = after(0.18) { [weak self] in self?.audio.playout.effect(Fx.click(0.6)) }
             haptics.buzz(ms: 120)
         case "knocked": showToast(L.t("knock_sent"))
+        case "orch":
+            if let sq = m["seq"] as? [Any] {
+                for e in sq {
+                    guard let t = e as? [Int], t.count == 3 else { continue }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(t[0]) / 1000) { [weak self] in self?.audio.playout.effect(Fx.beep(Double(t[1]), t[2], 0.5)) }
+                }
+            }
+        case "orchres": showToast(L.t("orch_res", m.optInt("n"), m.optInt("notes")))
+        case "gap": showToast(L.t("gap_msg", m.optInt("years"), m.optInt("era")))
         case "freed": haptics.buzz(ms: 200); showToast(L.t("line_freed"))
         case "bill": billText = makeBill(m)
         case "bottle": bigText = L.t("bottle_from", m.optInt("show")) + "\n\n" + cleanText(m.optString("text"), 200)

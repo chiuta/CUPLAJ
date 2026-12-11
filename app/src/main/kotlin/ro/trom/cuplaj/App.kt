@@ -126,6 +126,7 @@ object App {
     var lineNoise = 0
     var bill: JSONObject? = null
     var optCongest = 0
+    var optGap = false
     var optTrace = 0
     var intervening = false
     var ringNum = ""
@@ -582,6 +583,7 @@ object App {
 
     fun changeEra(e: Int) {
         era = e
+        if (connected) send(jo("t" to "myera", "era" to e))
         saveProfile()
         notify("era")
     }
@@ -633,6 +635,7 @@ object App {
     private fun handle(m: JSONObject) {
         when (m.optString("t")) {
             "welcome" -> {
+                send(jo("t" to "myera", "era" to era))
                 number = m.optString("number")
                 myFx = m.optString("fx").takeIf { it in VoiceFx.KINDS }?.let { VoiceFx(it) }
                 if (role == "regie") ui.postDelayed({ sendRules() }, 800)
@@ -687,6 +690,7 @@ object App {
                 optPeerMsg = m.optBoolean("peerMsg", true)
                 optP2p = m.optInt("p2p", 1)
                 optCongest = m.optInt("congest")
+                optGap = m.optBoolean("gap")
                 optTrace = m.optInt("trace")
                 optCoins = m.optBoolean("coinsOn")
                 optCross = m.optInt("cross")
@@ -799,6 +803,16 @@ object App {
                 notify("phone")
             }
             "knocked" -> notify("toast:" + L.t("knock_sent"))
+            "orch" -> {
+                val sq = m.optJSONArray("seq")
+                if (sq != null) for (i in 0 until sq.length()) {
+                    val e = sq.optJSONArray(i) ?: continue
+                    val f = e.optInt(1); val ms = e.optInt(2)
+                    ui.postDelayed({ playout.effect(Fx.beep(f, ms, 0.5)) }, e.optLong(0))
+                }
+            }
+            "orchres" -> notify("toast:" + L.t("orch_res", m.optInt("n"), m.optInt("notes")))
+            "gap" -> notify("toast:" + L.t("gap_msg", m.optInt("years"), m.optInt("era")))
             "freed" -> { vibratePattern(longArrayOf(0, 200), -1); notify("toast:" + L.t("line_freed")) }
             "bill" -> { bill = m; notify("bill") }
             "bottle" -> notify("bigtext:" + L.t("bottle_from", m.optInt("show")) + "\n\n" + m.optString("text").filter { it >= ' ' }.take(200))

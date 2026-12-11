@@ -2,6 +2,16 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## 1.13.0 — 2026‑12‑11
+
+Third batch of ideas from the December review, on Android and iPhone:
+
+* **Ring orchestra**: the control types a melody (`C4 E4 G4 - C5`, `-` is a rest, octaves 2–7, at most 32 notes); the hub deals the notes out to the spectator and actor phones in number order, and each phone plays only its own notes at the right moment, so the tune exists only when the room is together.
+* **Calls across time**: phones report their era; when the control turns this on and two callers belong to different kinds of era (rotary, keypad, mobile, smartphone, wearable, shared mind), the line gets noise level 2 for the length of the call and each side is told how many years apart the other is. Noise goes back to its previous level at hangup.
+* 5 new strings in 8 languages; tests: Kotlin `runOrch`, Swift `testOrchestraAndTimeGap`.
+* Not done yet from the review: ultrasound handover between two phones (16), call delay and voice filter between eras (13 only adds noise), and ideas 1–5, 14, 20.
+* Not tested on real devices: how tightly the phones keep time in the orchestra (it relies on the network delay being small and equal).
+
 ## 1.12.0 — 2026‑12‑11
 
 Second batch of ideas from the December review, on Android and iPhone:

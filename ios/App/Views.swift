@@ -283,6 +283,8 @@ struct RegieTab: View {
     @State private var text = ""
     @State private var showTools = false
     @State private var showSvc = false
+    @State private var showOrch = false
+    @State private var orchText = ""
     @State private var svcText = ""
     @State private var picking: String?
     @State private var pickTarget = "all"
@@ -329,6 +331,8 @@ struct RegieTab: View {
                     }
                     Button(L.t("line_services")) { svcText = m.servicesText.isEmpty ? L.t("svc_default") : m.servicesText; showSvc = true }
                     Button(L.t("cross_clear")) { m.send(jo(["t": "cross", "clear": true])) }
+                    Button(L.t("line_orch")) { orchText = "E5 E5 - E5 - C5 E5 - G5 - - - G4"; showOrch = true }
+                    Button(L.t("line_gap")) { m.send(jo(["t": "lineopt", "gap": !m.optGap])) }
                     Menu(L.t("line_breath")) {
                         Button(L.t("breath_noise")) { m.setBreath("noise") }
                         Button(L.t("breath_motion")) { m.setBreath("motion") }
@@ -376,6 +380,18 @@ struct RegieTab: View {
             }
             .navigationTitle(L.t("tab_regie"))
             .sheet(isPresented: $showTools) { ChainSetup() }
+            .sheet(isPresented: $showOrch) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(L.t("line_orch")).font(.headline)
+                    Text(L.t("orch_hint")).font(.footnote)
+                    TextEditor(text: $orchText).frame(minHeight: 100).border(Color.gray.opacity(0.4))
+                    HStack {
+                        Button(L.t("cancel")) { showOrch = false }
+                        Spacer()
+                        Button(L.t("ok")) { m.send(jo(["t": "orch", "to": "all", "notes": orchText, "step": 350])); showOrch = false }
+                    }
+                }.padding()
+            }
             .sheet(isPresented: $showSvc) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(L.t("line_services")).font(.headline)

@@ -147,7 +147,7 @@ Ideile 9, 10 și 13 cer cel mai puțin cod raportat la efectul scenic. Ideile 6,
 
 Înaintea pasului 2 trebuie adăugat un ecran de acord care spune publicului că regia poate asculta și înregistra.
 
-## Starea ideilor (la versiunea 1.12.0)
+## Starea ideilor (la versiunea 1.13.0)
 
 | Nr. | Idee | Stare |
 | --- | --- | --- |
@@ -161,7 +161,9 @@ Ideile 9, 10 și 13 cer cel mai puțin cod raportat la efectul scenic. Ideile 6,
 | 8 | Servicii speciale | Făcut în 1.12.0 ca text rostit de vocea sistemului; fără meniuri din taste |
 | 11 | Telefonul public cu fise | Făcut în 1.12.0 |
 | 17 | Sala care respiră | Făcut în 1.12.0 pentru lumina ecranelor; fără ieșire DMX |
-| 1–5, 13–16, 20 | Celelalte | Nefăcute |
+| 15 | Orchestra de sonerii | Făcut în 1.13.0: melodie împărțită pe telefoane, cu sincronizare prin rețea, nu prin ceas comun |
+| 13 | Apel peste timp | Făcut parțial în 1.13.0: zgomot și mesajul „peste N ani”; fără întârziere și filtru de voce |
+| 1–5, 14, 16, 20 | Celelalte | Nefăcute |
 
 Toate cele de mai sus sunt verificate doar prin teste automate, nu pe telefoane reale.
 

@@ -174,3 +174,13 @@ All control‑only unless noted; values are clamped by the hub.
 | `cross` (control) | `a`, `b` (numbers), `on`; or `clear` | 20 pairs at most; reply `crossres {n}` |
 
 A spectator with no tokens who dials gets `nocoin`. Dialling a service returns `service {num, name, text}` and no call is created; the phone speaks the text and hangs up locally. Crossed audio arrives on reserved source 252 and is played at 22 % volume. The staff `peers` list adds `coins` per phone (`-1` when off) and `coinsOn`, `coinStart`, `services`, `cross` overall.
+
+## v1.13: ring orchestra, calls across time
+
+| Message | Fields | Effect |
+|---|---|---|
+| `myera` (any, client → hub) | `era` 1900–2200 | The phone reports its era (sent after `welcome` and on every change) |
+| `orch` (control) | `to`, `notes`, `step` 150–2000 ms | Hub parses the notes and sends each target `orch {seq:[[delay ms, Hz, length ms],…]}`; reply to the control `orchres {n, notes}` |
+| `lineopt` (control) | `gap` true/false | Turns calls across time on or off; `peers` carries `gap` |
+
+When `gap` is on and two callers of different era kinds connect, both get `lineq {level:2}` and `gap {years, era}` (the other side's era); at hangup `lineq` returns to the phone's own noise level.

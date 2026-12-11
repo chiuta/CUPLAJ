@@ -284,4 +284,32 @@ final class HubTests: XCTestCase {
         a.send(jo(["t": "dial", "number": nb]))
         XCTAssertTrue(until { ba.last("nocoin") != nil })
     }
+
+    func testOrchestraAndTimeGap() {
+        XCTAssertEqual(Orch.parse("C4 E4 - A4"), [262, 330, 0, 440])
+        XCTAssertEqual(Orch.parse("C#5 Bb3 G"), [554, 233, 392])
+        XCTAssertEqual(Orch.parse("X9 C1 zz C4"), [262])
+        XCTAssertEqual(Orch.parse(Array(repeating: "C4", count: 50).joined(separator: " ")).count, 32)
+        let pt = Orch.part([262, 330, 0, 440, 494], 1, 2, 400)
+        XCTAssertEqual(pt, [[400, 330, 360], [1200, 440, 360]])
+        let p = port()
+        let h = Hub(hubName: "T", pin: "123456", port: p)
+        h.start(); defer { h.stop() }
+        Thread.sleep(forTimeInterval: 0.3)
+        let (r, br) = client(p, id: "r", name: "Regie", role: "regie", pin: "123456"); defer { r.stop() }
+        let (a, ba) = client(p, id: "a", name: "Ana"); defer { a.stop() }
+        let (b, bb) = client(p, id: "b", name: "Bob"); defer { b.stop() }
+        XCTAssertTrue(until { br.last("welcome") != nil && ba.last("welcome") != nil && bb.last("welcome") != nil })
+        r.send(jo(["t": "orch", "to": "spectators", "notes": "C4 E4 G4 C5", "step": 300]))
+        XCTAssertTrue(until { ba.last("orch") != nil && bb.last("orch") != nil && br.last("orchres") != nil })
+        XCTAssertEqual(br.last("orchres")?.optInt("notes"), 4)
+        r.send(jo(["t": "lineopt", "gap": true]))
+        a.send(jo(["t": "myera", "era": 1985])); b.send(jo(["t": "myera", "era": 2025]))
+        Thread.sleep(forTimeInterval: 0.3)
+        let nb = bb.last("welcome")!.optString("number")
+        a.send(jo(["t": "dial", "number": nb]))
+        XCTAssertTrue(until { bb.last("ring") != nil })
+        b.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { ba.last("gap")?.optInt("years") == 40 && bb.last("gap")?.optInt("era") == 1985 })
+    }
 }

@@ -33,6 +33,7 @@ public final class Peer {
     public var nListen = 0
     public var nKnock = 0
     public var nYield = 0
+    public var era = 0
     public var listenAt: Int64 = 0
     public var knockAt: Int64 = 0
     var recs = [CallRec]()
@@ -122,6 +123,7 @@ public final class Hub {
     private var callSeq = 0, lineSeq = 0, srcSeq = 0, nReg = 0, nAct = 0, nSpec = 0
     private var allowListen = true, clickOnJoin = true, peerMsg = true
     private var congest = 0, trace = 0, showNo = 1
+    private var gapOn = false
     private var coinsOn = false, coinStart = 3
     private var services = [(String, String, String)]()   // (number, name, spoken text)
     private var cross = Set<String>()                      // "idA|idB" pairs of phones with crossed lines
@@ -215,7 +217,7 @@ public final class Hub {
         }
         return jsonString(jo(["peers": arr, "nReg": nReg, "nAct": nAct, "nSpec": nSpec, "lineSeq": lineSeq, "srcSeq": srcSeq,
                               "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode,
-                              "congest": congest, "trace": trace, "showNo": showNo, "coinsOn": coinsOn, "coinStart": coinStart,
+                              "congest": congest, "gapOn": gapOn, "trace": trace, "showNo": showNo, "coinsOn": coinsOn, "coinStart": coinStart,
                               "services": services.map { jo(["num": $0.0, "name": $0.1, "text": $0.2]) } as [Any],
                               "bottles": bottles.map { jo(["s": $0.0, "x": $0.1]) } as [Any]]))
     }
@@ -228,6 +230,7 @@ public final class Hub {
         clickOnJoin = o.optBool("click", true)
         peerMsg = o.optBool("peerMsg", true)
         congest = min(max(o.optInt("congest"), 0), 100)
+        gapOn = o.optBool("gapOn")
         trace = min(max(o.optInt("trace"), 0), 3)
         showNo = min(max(o.optInt("showNo", 1), 1), 100000)
         coinsOn = o.optBool("coinsOn")
@@ -693,7 +696,7 @@ public final class Hub {
                 "busy": q.callId != 0 || q.offhook, "mon": q.callId != 0 && calls[q.callId]?.connected == true])
         }
         return jo(["t": "peers", "list": arr, "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode,
-                   "congest": congest, "trace": trace, "showNo": showNo, "bottles": bottles.count,
+                   "congest": congest, "gap": gapOn, "trace": trace, "showNo": showNo, "bottles": bottles.count,
                    "coinsOn": coinsOn, "coinStart": coinStart, "services": services.count, "cross": cross.count])
     }
 
@@ -961,6 +964,7 @@ public final class Hub {
         case "peers": if isStaff(p) { sendTo(p, peersJson()) }
         case "lineopt":
             if reg {
+                if m["gap"] != nil { gapOn = m.optBool("gap") }
                 congest = min(max(m.optInt("congest", congest), 0), 100)
                 trace = min(max(m.optInt("trace", trace), 0), 3)
                 if m["coins"] != nil {
@@ -1020,6 +1024,21 @@ public final class Hub {
                 }
                 sendTo(p, jo(["t": "crossres", "n": cross.count]))
                 broadcastPeers()
+            }
+        case "myera":
+            let e = m.optInt("era")
+            p.era = (e >= 1900 && e <= 2200) ? e : 0
+        case "orch":
+            if reg {
+                let fr = Orch.parse(m.optString("notes"))
+                let step = min(max(m.optInt("step", 400), 150), 2000)
+                let on = targets(cleanText(m.optString("to"), 60), nil).filter { $0.role == "spectator" || $0.role == "actor" }.sorted { $0.number < $1.number }
+                for (i, q) in on.enumerated() {
+                    let seq: [Any] = Orch.part(fr, i, on.count, step).map { $0 as [Any] }
+                    sendTo(q, jo(["t": "orch", "seq": seq]))
+                }
+                sendTo(p, jo(["t": "orchres", "n": on.count, "notes": fr.count]))
+                logEvent("orchestra de sonerii: \(fr.count) note pe \(on.count) telefoane")
             }
         case "knock": knock(p)
         case "yield":
@@ -1329,6 +1348,13 @@ public final class Hub {
         sendTo(c.b, jo(["t": "connected", "peer": c.a.number, "name": c.a.name, "forNum": forNum]))
         if let pb = partnerOf(c.b), pb.callId == 0 { sendTo(pb, jo(["t": "stopring"])) }
         tryP2p(c)
+        if gapOn && c.a.era > 0 && c.b.era > 0 && Era.kind(c.a.era) != Era.kind(c.b.era) {
+            let yrs = abs(c.a.era - c.b.era)
+            for (x, y) in [(c.a, c.b), (c.b, c.a)] {
+                sendTo(x, jo(["t": "lineq", "level": 2]))
+                sendTo(x, jo(["t": "gap", "years": yrs, "era": y.era]))
+            }
+        }
         if coinsOn && !c.blind { earn(c.a, -1) }
         logEvent("conectat " + label(c.a) + " ↔ " + label(c.b) + (forNum.isEmpty ? "" : " (răspuns greșit, era pentru \(forNum))"))
     }
@@ -1362,6 +1388,7 @@ public final class Hub {
         for x in all {
             reset(x)
             sendTo(x, jo(["t": "ended", "why": why, "by": by?.number ?? ""]))
+            if gapOn { sendTo(x, jo(["t": "lineq", "level": x.noise])) }
         }
         if !c.connected, let pb = pb { sendTo(pb, jo(["t": "stopring"])) }
         let dur = c.connected ? (nowMs() - c.tConn) / 1000 : 0

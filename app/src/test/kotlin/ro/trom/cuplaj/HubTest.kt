@@ -585,6 +585,11 @@ class HubTest {
     }
 
     @Test
+    fun orchestra() {
+        assertEquals(0L, runOrch().toLong())
+    }
+
+    @Test
     fun v17() {
         assertEquals(0L, runV17().toLong())
     }
@@ -1628,5 +1633,43 @@ fun runCoins(): Int {
     check("serviciile supraviețuiesc repornirii hubului", e.next("service") != null)
     hub2.stop()
     println(if (fails == 0) "FISE OK" else "FISE ESECURI: $fails")
+    return fails
+}
+
+fun runOrch(): Int {
+    fails = 0
+    check("note: C4 E4 - A4 → 262, 330, pauză, 440", Orch.parse("C4 E4 - A4") == listOf(262, 330, 0, 440))
+    check("diez, bemol și octavă implicită", Orch.parse("C#5 Bb3 G") == listOf(554, 233, 392))
+    check("note greșite sunt ignorate", Orch.parse("X9 C1 zz C4") == listOf(262))
+    check("cel mult 32 de note", Orch.parse(List(50) { "C4" }.joinToString(" ")).size == 32)
+    val pt = Orch.part(listOf(262, 330, 0, 440, 494), 1, 2, 400)
+    check("telefonul 1 din 2 cântă notele 1 și 3", pt.size == 2 && pt[0][0] == 400 && pt[0][1] == 330 && pt[1][0] == 1200 && pt[1][1] == 440)
+    val port = TP + 39
+    val hub = Hub("G", "1234", "", port, null, false)
+    hub.start(); Thread.sleep(400)
+    val r = C("gr", "Regie", "regie", room = "", port = port)
+    val a = C("ga", "Ana", "spectator", room = "", port = port)
+    val b = C("gb", "Bob", "spectator", room = "", port = port)
+    a.send("t" to "orch", "to" to "all", "notes" to "C4 E4")
+    check("spectatorul nu poate porni orchestra", a.next("orch", 300) == null)
+    r.send("t" to "orch", "to" to "spectators", "notes" to "C4 E4 G4 C5", "step" to 300)
+    val ma = a.next("orch"); val mb = b.next("orch")
+    check("fiecare telefon primește partea lui", ma != null && mb != null && ma.getJSONArray("seq").length() == 2 && mb.getJSONArray("seq").length() == 2)
+    check("regia află numărul de telefoane și de note", r.next("orchres")?.let { it.getInt("n") == 2 && it.getInt("notes") == 4 } == true)
+    // apel peste timp
+    r.send("t" to "lineopt", "gap" to true)
+    a.send("t" to "myera", "era" to 1985); b.send("t" to "myera", "era" to 2025)
+    Thread.sleep(200)
+    a.drain(); b.drain()
+    a.send("t" to "dial", "number" to b.number); b.next("ring")
+    b.send("t" to "answer")
+    check("epoci diferite: zgomot de linie și mesajul cu diferența", a.next("gap")?.getInt("years") == 40 && b.next("gap")?.getInt("era") == 1985)
+    a.send("t" to "hangup"); a.next("ended")
+    check("la sfârșit zgomotul revine la nivelul de dinainte", a.next("lineq")?.getInt("level") == 0)
+    a.send("t" to "myera", "era" to 2025); Thread.sleep(150); a.drain(); b.drain()
+    a.send("t" to "dial", "number" to b.number); b.next("ring"); b.send("t" to "answer"); a.next("connected")
+    check("aceeași epocă: fără mesaj", a.next("gap", 300) == null)
+    hub.stop()
+    println(if (fails == 0) "ORCHESTRA OK" else "ORCHESTRA ESECURI: $fails")
     return fails
 }

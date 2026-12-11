@@ -47,6 +47,7 @@ class Peer(val id: String) {
     var coinSet = false
     var nListen = 0        // de câte ori a ascultat pe linia vecinului
     var nKnock = 0         // de câte ori a bătut în furcă
+    var era = 0            // epoca raportată de telefon (0 = necunoscută)
     var nYield = 0         // de câte ori a cedat linia
     var listenAt = 0L
     var knockAt = 0L
@@ -123,6 +124,7 @@ class Hub(
     private var allowListen = true
     private var clickOnJoin = true
     private var peerMsg = true
+    private var gapOn = false  // apel peste timp: epoci diferite se aud printr-un zgomot de linie
     private var congest = 0   // % din apelurile spectatorilor care primesc „toate circuitele sunt ocupate”
     private var trace = 0     // 0 = ascultarea regiei nu lasă urme; 1–3 = clic tot mai clar
     private var showNo = 1    // numărul reprezentației (pentru mesajele în sticlă)
@@ -215,7 +217,7 @@ class Hub(
         return jo(
             "peers" to arr, "nReg" to nReg, "nAct" to nAct, "nSpec" to nSpec, "lineSeq" to lineSeq, "srcSeq" to srcSeq,
             "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
-            "congest" to congest, "trace" to trace, "showNo" to showNo, "coinsOn" to coinsOn, "coinStart" to coinStart,
+            "congest" to congest, "gapOn" to gapOn, "trace" to trace, "showNo" to showNo, "coinsOn" to coinsOn, "coinStart" to coinStart,
             "services" to JSONArray().also { a -> for ((n, s) in services) a.put(jo("num" to n, "name" to s.first, "text" to s.second)) },
             "bottles" to JSONArray().also { a -> for (b in bottles) a.put(jo("s" to b.first, "x" to b.second)) }
         ).toString()
@@ -232,6 +234,7 @@ class Hub(
         clickOnJoin = o.optBoolean("click", true)
         peerMsg = o.optBoolean("peerMsg", true)
         congest = o.optInt("congest").coerceIn(0, 100)
+        gapOn = o.optBoolean("gapOn")
         trace = o.optInt("trace").coerceIn(0, 3)
         showNo = o.optInt("showNo", 1).coerceIn(1, 100000)
         coinsOn = o.optBoolean("coinsOn")
@@ -762,7 +765,7 @@ class Hub(
             )
         }
         return jo("t" to "peers", "list" to arr, "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
-            "congest" to congest, "trace" to trace, "showNo" to showNo, "bottles" to bottles.size,
+            "congest" to congest, "gap" to gapOn, "trace" to trace, "showNo" to showNo, "bottles" to bottles.size,
             "coinsOn" to coinsOn, "coinStart" to coinStart, "services" to services.size, "cross" to cross.size)
     }
 
@@ -1044,6 +1047,7 @@ class Hub(
             }
             "peers" -> if (isStaff(p)) sendTo(p, peersJson())
             "lineopt" -> if (reg) {
+                if (m.has("gap")) gapOn = m.optBoolean("gap")
                 congest = m.optInt("congest", congest).coerceIn(0, 100)
                 trace = m.optInt("trace", trace).coerceIn(0, 3)
                 if (m.has("coins")) {
@@ -1104,6 +1108,19 @@ class Hub(
                 }
                 sendTo(p, jo("t" to "crossres", "n" to cross.size))
                 broadcastPeers()
+            }
+            "myera" -> p.era = m.optInt("era").takeIf { it in 1900..2200 } ?: 0
+            "orch" -> if (reg) {
+                val fr = Orch.parse(m.optString("notes"))
+                val step = m.optInt("step", 400).coerceIn(150, 2000)
+                val on = targets(clean(m.optString("to"), 60), null).filter { it.role == "spectator" || it.role == "actor" }.sortedBy { it.number }
+                for ((i, q) in on.withIndex()) {
+                    val arr = org.json.JSONArray()
+                    for (e in Orch.part(fr, i, on.size, step)) arr.put(org.json.JSONArray().put(e[0]).put(e[1]).put(e[2]))
+                    sendTo(q, jo("t" to "orch", "seq" to arr))
+                }
+                sendTo(p, jo("t" to "orchres", "n" to on.size, "notes" to fr.size))
+                logEvent("orchestra de sonerii: ${fr.size} note pe ${on.size} telefoane")
             }
             "knock" -> knock(p)
             "yield" -> {
@@ -1451,6 +1468,13 @@ class Hub(
         val pb = partnerOf(c.b)
         if (pb != null && pb.callId == 0) sendTo(pb, jo("t" to "stopring"))
         tryP2p(c)
+        if (gapOn && c.a.era > 0 && c.b.era > 0 && Era.kind(c.a.era) != Era.kind(c.b.era)) {
+            val yrs = kotlin.math.abs(c.a.era - c.b.era)
+            for ((x, y) in listOf(c.a to c.b, c.b to c.a)) {
+                sendTo(x, jo("t" to "lineq", "level" to 2))
+                sendTo(x, jo("t" to "gap", "years" to yrs, "era" to y.era))
+            }
+        }
         if (coinsOn && !c.blind) earn(c.a, -1)
         logEvent("conectat " + label(c.a) + " ↔ " + label(c.b) + if (forNum.isNotEmpty()) " (răspuns greșit, era pentru $forNum)" else "")
     }
@@ -1488,6 +1512,7 @@ class Hub(
         for (x in all) {
             reset(x)
             sendTo(x, jo("t" to "ended", "why" to why, "by" to (by?.number ?: "")))
+            if (gapOn) sendTo(x, jo("t" to "lineq", "level" to x.noise))
         }
         if (!c.connected && pb != null) sendTo(pb, jo("t" to "stopring"))
         val dur = if (c.connected) (System.currentTimeMillis() - c.tConn) / 1000 else 0

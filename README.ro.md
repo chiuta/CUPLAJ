@@ -6,7 +6,7 @@
 
 > **Telefonie cu cuplaj pentru teatru imersiv**
 
-_Versiune: 1.12.0 · Ultima actualizare: 2026-12-11_
+_Versiune: 1.13.0 · Ultima actualizare: 2026-12-11_
 
 CUPLAJ transformă o flotă de telefoane Android obișnuite într-o centrală telefonică privată pentru teatrul imersiv. Organizatorii și actorii vorbesc cu spectatorii (și între ei) prin Wi‑Fi-ul local al locației — fără cloud, fără conturi, fără reclame. Funcția lui de bază este *cuplajul*: **linia comună** a telefoanelor fixe din anii '80 până pe la 2006, în care doi abonați împărțeau aceeași linie, sunau cu cadențe diferite și se puteau auzi unul pe altul.
 
@@ -34,7 +34,7 @@ CUPLAJ transformă o flotă de telefoane Android obișnuite într-o centrală te
 - **Spectacol inteligent (1.7)** — zone care urmăresc publicul prin sunet, reguli („când intră cineva în zona 3, trimite‑i…”), contor de public, efecte de voce, subtitrări, text multilingv și personalizat, ramificarea poveștii.
 - **Instrumente de scenă (1.8)** — lumini Art‑Net/DMX, MIDI, val de cue‑uri, telefonul fără fir, secret fragmentat, casetofon‑fantomă, cue de siguranță (lumini de sală), Morse prin vibrații, raport după spectacol.
 - **iPhone și iPad** — client complet și gazdă (Regie) în Swift, același protocol ca pe Android, deci se amestecă liber în același spectacol; se construiește din sursă cu Xcode (`ios/`).
-- **Unelte de linie (1.11)** — „toate circuitele sunt ocupate”, pârâituri pe fir, convorbire tăiată, un clic slab când regia ascultă; vecinul de cuplaj poate bate în furcă pentru a cere linia; „greșeala de număr” leagă doi necunoscuți; la final fiecare primește factura telefonică și poate lăsa un mesaj în sticlă pentru publicul următor. Din 1.12: telefon cu fise (convorbirile costă fise câștigate votând și explorând), servicii-robot pe numere scurte, precum ora exactă, fire încrucișate și ecrane care urmează zgomotul sălii.
+- **Unelte de linie (1.11)** — „toate circuitele sunt ocupate”, pârâituri pe fir, convorbire tăiată, un clic slab când regia ascultă; vecinul de cuplaj poate bate în furcă pentru a cere linia; „greșeala de număr” leagă doi necunoscuți; la final fiecare primește factura telefonică și poate lăsa un mesaj în sticlă pentru publicul următor. Din 1.12: telefon cu fise (convorbirile costă fise câștigate votând și explorând), servicii-robot pe numere scurte, precum ora exactă, fire încrucișate și ecrane care urmează zgomotul sălii. Din 1.13: orchestră de sonerii (o melodie împărțită pe telefoane) și apel peste timp (abonații din epoci diferite se aud printr-un zgomot de linie).
 
 ## Pornire rapidă
 

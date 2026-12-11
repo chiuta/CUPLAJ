@@ -6,7 +6,7 @@
 
 > **Telefonía de línea compartida para teatro inmersivo**
 
-_Versión: 1.12.0 · Última actualización: 2026-12-11_
+_Versión: 1.13.0 · Última actualización: 2026-12-11_
 
 CUPLAJ convierte una flota de teléfonos Android corrientes en una centralita telefónica privada para teatro inmersivo. Organizadores y actores hablan con el público (y entre sí) por el Wi‑Fi local del recinto — sin nube, sin cuentas, sin anuncios. Su función distintiva es el *cuplaj*: la **línea compartida** de los teléfonos fijos desde los años 80 hasta cerca de 2006, en la que dos abonados compartían una línea, sonaban con cadencias distintas y podían oírse el uno al otro.
 
@@ -34,7 +34,7 @@ CUPLAJ convierte una flota de teléfonos Android corrientes en una centralita te
 - **Espectáculo inteligente (1.7)** — zonas que siguen al público por sonido, reglas («cuando alguien entre en la zona 3, envíale…»), contador de público, efectos de voz, subtítulos, texto multilingüe y personalizado, ramificación de la historia.
 - **Herramientas de escena (1.8)** — luces Art‑Net/DMX, MIDI, ola de señales, teléfono descompuesto, secreto fragmentado, grabadora fantasma, señal de seguridad (luces de sala), Morse por vibración, informe posfunción.
 - **iPhone y iPad** — cliente completo y anfitrión (regiduría) en Swift, mismo protocolo que Android: ambos se mezclan libremente en una misma función; se compila desde el código con Xcode (`ios/`).
-- **Herramientas de línea (1.11)** — «todas las líneas están ocupadas», crujidos en la línea, llamada cortada, un clic leve cuando la regiduría escucha; el vecino de línea puede golpear la horquilla para pedir la línea; el «número equivocado» une a dos desconocidos; al final cada uno recibe su factura telefónica y puede dejar un mensaje en una botella para el público siguiente. Desde la 1.12: teléfono de fichas (las llamadas cuestan fichas ganadas votando y explorando), servicios automáticos en números cortos como la hora exacta, líneas cruzadas y pantallas que siguen el ruido de la sala.
+- **Herramientas de línea (1.11)** — «todas las líneas están ocupadas», crujidos en la línea, llamada cortada, un clic leve cuando la regiduría escucha; el vecino de línea puede golpear la horquilla para pedir la línea; el «número equivocado» une a dos desconocidos; al final cada uno recibe su factura telefónica y puede dejar un mensaje en una botella para el público siguiente. Desde la 1.12: teléfono de fichas (las llamadas cuestan fichas ganadas votando y explorando), servicios automáticos en números cortos como la hora exacta, líneas cruzadas y pantallas que siguen el ruido de la sala. Desde la 1.13: orquesta de timbres (una melodía repartida entre los teléfonos) y llamadas a través del tiempo (abonados de épocas distintas se oyen con ruido de línea).
 
 ## Inicio rápido
 
