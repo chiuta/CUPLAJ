@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) · [Română](GUIDE.ro.md) · [Français](GUIDE.fr.md) · [Italiano](GUIDE.it.md) · [Español](GUIDE.es.md) · [Português](GUIDE.pt.md) · **Deutsch** · [Magyar](GUIDE.hu.md)
 
-_Version: 1.11.0 · Letzte Aktualisierung: 2026-12-11_
+_Version: 1.12.0 · Letzte Aktualisierung: 2026-12-11_
 
 ## 1. Vor der Vorstellung
 

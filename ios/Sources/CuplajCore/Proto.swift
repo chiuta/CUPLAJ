@@ -3,7 +3,7 @@ import Foundation
 import Darwin
 #endif
 
-public let VERSION = "1.11.0"
+public let VERSION = "1.12.0"
 public let PORT = 8470
 public let BEACON_PORT = 8471
 public let T_JSON = 1
@@ -13,6 +13,8 @@ public let T_CHAL = 4
 public let FLAG_ENC = 0x80
 public let MEDIA_PA_SRC = 254
 public let TAPE_SRC = 253
+/// Audio source of a foreign call heard through crossed lines (played much more quietly).
+public let CROSS_SRC = 252
 
 public struct Frame {
     public var type: Int

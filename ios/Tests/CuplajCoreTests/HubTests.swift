@@ -233,4 +233,55 @@ final class HubTests: XCTestCase {
         XCTAssertEqual(clickAmp(0), 0.35)
         XCTAssertLessThan(clickAmp(1), clickAmp(3))
     }
+
+    /// 1.12: coin telephone, special services, crossed lines.
+    func testCoinsServicesCrossedLines() {
+        let p = port()
+        let h = Hub(hubName: "T", pin: "123456", port: p)
+        h.crossDuty = 7
+        h.start(); defer { h.stop() }
+        Thread.sleep(forTimeInterval: 0.3)
+        let (r, br) = client(p, id: "r", name: "Regie", role: "regie", pin: "123456"); defer { r.stop() }
+        let (a, ba) = client(p, id: "a", name: "Ana"); defer { a.stop() }
+        let (b, bb) = client(p, id: "b", name: "Bob"); defer { b.stop() }
+        let (c, bc) = client(p, id: "c", name: "Cora"); defer { c.stop() }
+        let (d, bd) = client(p, id: "d", name: "Dan"); defer { d.stop() }
+        XCTAssertTrue(until { br.last("welcome") != nil && ba.last("welcome") != nil && bb.last("welcome") != nil && bc.last("welcome") != nil && bd.last("welcome") != nil })
+        let na = ba.last("welcome")!.optString("number"), nb = bb.last("welcome")!.optString("number")
+        let nc = bc.last("welcome")!.optString("number"), nd = bd.last("welcome")!.optString("number")
+        // special service
+        r.send(jo(["t": "services", "list": [jo(["num": "958", "name": "Clock", "text": "Hello {name}, it is {time}."]), jo(["num": "0958", "name": "x", "text": "y"])] as [Any]]))
+        XCTAssertTrue(until { br.last("servicesok")?.optInt("n") == 1 })
+        a.send(jo(["t": "dial", "number": "958"]))
+        XCTAssertTrue(until { ba.last("service")?.optString("text").hasPrefix("Hello Ana, it is ") == true })
+        a.send(jo(["t": "hangup"]))
+        // coins: one token each, a connected call costs the caller one
+        r.send(jo(["t": "lineopt", "coins": true, "coinStart": 1]))
+        XCTAssertTrue(until { ba.last("coins")?.optInt("n") == 1 })
+        a.send(jo(["t": "dial", "number": nb]))
+        XCTAssertTrue(until { bb.last("ring") != nil })
+        b.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { ba.last("connected") != nil && ba.last("coins")?.optInt("n") == 0 })
+        // crossed lines between the a-b call and the c-d call
+        r.send(jo(["t": "coin", "to": "num:" + nc, "add": 2]))
+        c.send(jo(["t": "dial", "number": nd]))
+        XCTAssertTrue(until { bd.last("ring") != nil })
+        d.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { bc.last("connected") != nil })
+        let before = bc.audioCount()
+        a.sendAudio(mode: 0, pcm: Data(repeating: 1, count: 320))
+        Thread.sleep(forTimeInterval: 0.4)
+        XCTAssertEqual(bc.audioCount(), before)
+        r.send(jo(["t": "cross", "a": na, "b": nc]))
+        XCTAssertTrue(until { br.last("crossres")?.optInt("n") == 1 })
+        a.sendAudio(mode: 0, pcm: Data(repeating: 1, count: 320))
+        XCTAssertTrue(until { bc.audioCount() > before })
+        XCTAssertEqual(bc.audio.last?.0, CROSS_SRC)
+        // no tokens left: the next call is refused
+        Thread.sleep(forTimeInterval: 1.1)
+        a.send(jo(["t": "hangup"]))
+        XCTAssertTrue(until { bb.last("ended") != nil })
+        a.send(jo(["t": "dial", "number": nb]))
+        XCTAssertTrue(until { ba.last("nocoin") != nil })
+    }
 }

@@ -2,6 +2,17 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## 1.12.0 — 2026‑12‑11
+
+Second batch of ideas from the December review, on Android and iPhone:
+
+* **Coin telephone**: when the control turns it on, every spectator starts with a few tokens; a call that connects costs the caller one, a refused call shows *no tokens left*; a first vote in a poll and each newly entered zone earn one (20 at most); the control can give or take tokens. Staff call for free.
+* **Special services**: short numbers (2–5 digits) answered by a robot, defined by the control as `number; name; spoken text`, with `{time}`, `{name}` and `{number}`; the caller's phone speaks the text with the system voice. Example: `958; Speaking clock; The time is {time}.` Kept in the hub's saved state.
+* **Crossed lines**: the control crosses two phones; while both are in separate calls, each call is heard faintly (22 % volume) and on and off (3 s in every 7) inside the other. Calls of crossed phones are routed through the hub (no direct P2P). On iPhone the control can only untangle; crossing two chosen phones is in the Android control only.
+* **Breathing room**: the control phone measures the room's noise or movement every 8 s and sets the spectators' screen colour brightness from the average.
+* 19 new strings in 8 languages; tests: Kotlin `runCoins`, Swift `testCoinsServicesCrossedLines`.
+* Not tested on real devices: in particular how crossed lines and the spoken services sound, and whether an 8 s rhythm feels right for the breathing room.
+
 ## 1.11.0 — 2026‑12‑11
 
 First batch of ideas from the December review (`docs/RECENZIE.ro.md`, in Romanian), on Android and iPhone:

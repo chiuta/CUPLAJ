@@ -43,6 +43,8 @@ class Peer(val id: String) {
     var nZones = 0
     var fx = ""            // efect de voce atribuit de regie
     var noise = 0          // zgomot pe linie pus de regie (0–3)
+    var coins = 0          // fise rămase (telefonul public cu fise)
+    var coinSet = false
     var nListen = 0        // de câte ori a ascultat pe linia vecinului
     var nKnock = 0         // de câte ori a bătut în furcă
     var nYield = 0         // de câte ori a cedat linia
@@ -124,6 +126,14 @@ class Hub(
     private var congest = 0   // % din apelurile spectatorilor care primesc „toate circuitele sunt ocupate”
     private var trace = 0     // 0 = ascultarea regiei nu lasă urme; 1–3 = clic tot mai clar
     private var showNo = 1    // numărul reprezentației (pentru mesajele în sticlă)
+    private var coinsOn = false   // spectatorii plătesc o fisă pentru fiecare convorbire legată
+    private var coinStart = 3
+    private val services = LinkedHashMap<String, Pair<String, String>>() // număr scurt → (nume, text rostit)
+    private val cross = HashSet<String>()  // perechi „idA|idB” de telefoane cu firele încrucișate
+
+    /** Câte secunde din fiecare 7 se aude convorbirea străină (public pentru teste). */
+    @Volatile
+    var crossDuty = 3
     private val bottles = ArrayList<Pair<Int, String>>()
     private val bottled = HashSet<String>()
 
@@ -205,7 +215,8 @@ class Hub(
         return jo(
             "peers" to arr, "nReg" to nReg, "nAct" to nAct, "nSpec" to nSpec, "lineSeq" to lineSeq, "srcSeq" to srcSeq,
             "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
-            "congest" to congest, "trace" to trace, "showNo" to showNo,
+            "congest" to congest, "trace" to trace, "showNo" to showNo, "coinsOn" to coinsOn, "coinStart" to coinStart,
+            "services" to JSONArray().also { a -> for ((n, s) in services) a.put(jo("num" to n, "name" to s.first, "text" to s.second)) },
             "bottles" to JSONArray().also { a -> for (b in bottles) a.put(jo("s" to b.first, "x" to b.second)) }
         ).toString()
     }
@@ -223,6 +234,9 @@ class Hub(
         congest = o.optInt("congest").coerceIn(0, 100)
         trace = o.optInt("trace").coerceIn(0, 3)
         showNo = o.optInt("showNo", 1).coerceIn(1, 100000)
+        coinsOn = o.optBoolean("coinsOn")
+        coinStart = o.optInt("coinStart", 3).coerceIn(0, 20)
+        setServices(o.optJSONArray("services"))
         o.optJSONArray("bottles")?.let { a ->
             for (i in 0 until minOf(a.length(), 200)) a.optJSONObject(i)?.let { bottles.add(Pair(it.optInt("s"), clean(it.optString("x"), 200))) }
         }
@@ -492,6 +506,7 @@ class Hub(
                     me = q
                     sendTo(q, welcome(q))
                     pushLine(q)
+                    if (coinsOn && q.role == "spectator") pushCoins(q)
                     if (q.role == "regie") for (l in log) sendTo(q, jo("t" to "log", "line" to l))
                     logEvent("+ " + label(q))
                     broadcastPeers()
@@ -740,14 +755,15 @@ class Hub(
                 jo(
                     "id" to q.id, "name" to q.name, "role" to q.role, "number" to q.number, "group" to q.group,
                     "line" to q.line, "slot" to q.slot, "online" to q.online, "muted" to q.muted, "bat" to q.bat,
-                    "zone" to q.zone, "fx" to q.fx, "noise" to q.noise, "nl" to q.nListen, "nk" to q.nKnock, "ny" to q.nYield,
+                    "zone" to q.zone, "fx" to q.fx, "noise" to q.noise, "coins" to (if (coinsOn && q.role == "spectator") coinsOf(q) else -1), "nl" to q.nListen, "nk" to q.nKnock, "ny" to q.nYield,
                     "busy" to (q.callId != 0 || q.offhook),
                     "mon" to (q.callId != 0 && calls[q.callId]?.connected == true)
                 )
             )
         }
         return jo("t" to "peers", "list" to arr, "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
-            "congest" to congest, "trace" to trace, "showNo" to showNo, "bottles" to bottles.size)
+            "congest" to congest, "trace" to trace, "showNo" to showNo, "bottles" to bottles.size,
+            "coinsOn" to coinsOn, "coinStart" to coinStart, "services" to services.size, "cross" to cross.size)
     }
 
     private fun broadcastPeers() {
@@ -806,7 +822,7 @@ class Hub(
                     p.nZones++
                     logEvent(label(p) + " → zona " + z)
                     broadcastPeers()
-                    if (z > 0) fireRules("zone", p, z)
+                    if (z > 0) { earn(p, 1); fireRules("zone", p, z) }
                 }
             }
             "setfx" -> if (reg) {
@@ -954,6 +970,7 @@ class Hub(
                 val pl = poll
                 val o = m.optInt("o", -1)
                 if (pl != null && !reg && m.optString("id") == pl.id && p.id in pl.rec && o in pl.opts.indices) {
+                    if (pl.votes[p.id] == null) earn(p, 1)
                     pl.votes[p.id] = o
                     pushPoll(pl, true)
                 }
@@ -1029,6 +1046,14 @@ class Hub(
             "lineopt" -> if (reg) {
                 congest = m.optInt("congest", congest).coerceIn(0, 100)
                 trace = m.optInt("trace", trace).coerceIn(0, 3)
+                if (m.has("coins")) {
+                    coinStart = m.optInt("coinStart", coinStart).coerceIn(0, 20)
+                    val on = m.optBoolean("coins")
+                    if (on != coinsOn) {
+                        coinsOn = on
+                        for (q in peers.values) if (q.role == "spectator") { q.coinSet = false; if (q.online) pushCoins(q) }
+                    }
+                }
                 logEvent("linie: circuite ocupate $congest %, urmă de ascultare $trace")
                 persist()
                 broadcastPeers()
@@ -1049,6 +1074,35 @@ class Hub(
             "wrong" -> if (reg) {
                 val ok = wrongNumber(m.optString("mode"), m.optString("a"), m.optString("b"))
                 sendTo(p, jo("t" to "wrongres", "ok" to ok))
+                broadcastPeers()
+            }
+            "coin" -> if (reg && coinsOn) {
+                val add = m.optInt("add").coerceIn(-5, 5)
+                for (q in targets(clean(m.optString("to"), 60), null)) if (q.role == "spectator") earn(q, add)
+                broadcastPeers()
+            }
+            "services" -> if (reg) {
+                setServices(m.optJSONArray("list"))
+                persist()
+                sendTo(p, jo("t" to "servicesok", "n" to services.size))
+                broadcastPeers()
+            }
+            "cross" -> if (reg) {
+                if (m.optBoolean("clear")) cross.clear()
+                else {
+                    val a = peers.values.firstOrNull { it.number == m.optString("a") }
+                    val b = peers.values.firstOrNull { it.number == m.optString("b") }
+                    if (a != null && b != null && a !== b) {
+                        val k = crossKey(a, b)
+                        if (!m.optBoolean("on", true)) cross.remove(k)
+                        else if (cross.size < 20) {
+                            cross.add(k)
+                            for (x in listOf(a, b)) calls[x.callId]?.let { stopP2p(it) }
+                            logEvent("fire încrucișate: " + label(a) + " ≈ " + label(b))
+                        }
+                    }
+                }
+                sendTo(p, jo("t" to "crossres", "n" to cross.size))
                 broadcastPeers()
             }
             "knock" -> knock(p)
@@ -1096,6 +1150,36 @@ class Hub(
     }
 
     // ------------------------------------------------------------------ telefonie
+
+    private fun coinsOf(q: Peer): Int {
+        if (!q.coinSet) { q.coinSet = true; q.coins = coinStart }
+        return q.coins
+    }
+
+    private fun pushCoins(q: Peer) = sendTo(q, jo("t" to "coins", "n" to (if (coinsOn) coinsOf(q) else -1)))
+
+    private fun earn(q: Peer, n: Int) {
+        if (!coinsOn || q.role != "spectator" || n == 0) return
+        q.coins = (coinsOf(q) + n).coerceIn(0, 20)
+        pushCoins(q)
+    }
+
+    private fun crossKey(a: Peer, b: Peer) = if (a.id < b.id) a.id + "|" + b.id else b.id + "|" + a.id
+
+    private fun crossed(q: Peer) = cross.any { it.startsWith(q.id + "|") || it.endsWith("|" + q.id) }
+
+    /** Numere scurte la care răspunde un robot: „958; Ora exactă; Ora exactă este {time}”. */
+    private fun setServices(a: JSONArray?) {
+        services.clear()
+        if (a == null) return
+        for (i in 0 until minOf(a.length(), 12)) {
+            val o = a.optJSONObject(i) ?: continue
+            val num = o.optString("num").filter { it.isDigit() }
+            val text = clean(o.optString("text"), 300)
+            if (num.length !in 2..5 || num.startsWith("0") || text.isEmpty() || peers.values.any { it.number == num }) continue
+            services[num] = Pair(clean(o.optString("name"), 40), text)
+        }
+    }
 
     private fun idle(q: Peer): Boolean {
         val pa = partnerOf(q)
@@ -1208,6 +1292,14 @@ class Hub(
             offhook(p)
             if (!p.offhook || p.callId != 0) return
         }
+        val svc = services[number]
+        if (svc != null) {
+            val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date())
+            sendTo(p, jo("t" to "service", "num" to number, "name" to svc.first, "text" to expandTokens(svc.second, p.name, p.number).replace("{time}", time)))
+            p.rec(number, svc.first, 0, "out")
+            logEvent("serviciu " + number + " ← " + label(p))
+            return
+        }
         // prefixul 0 = ieșire prin poarta SIP/VoIP (doar echipa; pe o linie reală costă bani)
         var dest = ""
         var t = peers.values.firstOrNull { it.number == number }
@@ -1222,6 +1314,11 @@ class Hub(
         val tp = partnerOf(t)
         if (t.callId != 0 || t.offhook || (tp != null && (tp.callId != 0 || tp.offhook))) {
             sendTo(p, jo("t" to "busy"))
+            return
+        }
+        if (coinsOn && p.role == "spectator" && coinsOf(p) <= 0) {
+            sendTo(p, jo("t" to "nocoin"))
+            logEvent("fără fise: " + label(p))
             return
         }
         if (congest > 0 && !isStaff(p) && rnd.nextInt(100) < congest) {
@@ -1316,6 +1413,7 @@ class Hub(
 
     private fun tryP2p(c: Call) {
         if (p2pMode == 0 || c.listeners.isNotEmpty() || c.p2pKey != null) return
+        if (cross.isNotEmpty() && (crossed(c.a) || crossed(c.b))) return
         val a = c.a
         val b = c.b
         if (!a.p2p || !b.p2p || a.local || b.local || a.muted || b.muted) return
@@ -1353,6 +1451,7 @@ class Hub(
         val pb = partnerOf(c.b)
         if (pb != null && pb.callId == 0) sendTo(pb, jo("t" to "stopring"))
         tryP2p(c)
+        if (coinsOn && !c.blind) earn(c.a, -1)
         logEvent("conectat " + label(c.a) + " ↔ " + label(c.b) + if (forNum.isNotEmpty()) " (răspuns greșit, era pentru $forNum)" else "")
     }
 
@@ -1548,6 +1647,20 @@ class Hub(
             else -> emptyList()
         }
         for (d in dest) d.conn?.send(f)
+        // fire încrucișate: convorbirea se aude slab, cu intermitențe, în altă convorbire
+        if (mode == 0 && cross.isNotEmpty() && dest.isNotEmpty() && (System.currentTimeMillis() / 1000) % 7 < crossDuty) {
+            val c = calls[p.callId] ?: return
+            var xf: Frame? = null
+            for (m in c.members()) for (k in cross) {
+                val i = k.indexOf('|')
+                val other = when (m.id) { k.substring(0, i) -> k.substring(i + 1); k.substring(i + 1) -> k.substring(0, i); else -> continue }
+                val q = peers[other] ?: continue
+                val qc = calls[q.callId] ?: continue
+                if (qc === c || !qc.connected || q.listening) continue
+                val fr = xf ?: Frame(type, out.copyOf().also { it[0] = Cross_SRC.toByte() }).also { xf = it }
+                q.conn?.send(fr)
+            }
+        }
     }
 }
 
@@ -1556,3 +1669,6 @@ const val Media_PA_SRC = 254
 
 /** Sursa audio a casetofonului-fantomă. */
 const val Tape_SRC = 253
+
+/** Sursa audio a convorbirii străine auzite prin fire încrucișate (redată mult mai încet). */
+const val Cross_SRC = 252

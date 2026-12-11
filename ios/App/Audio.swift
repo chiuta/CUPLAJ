@@ -122,7 +122,8 @@ final class Playout {
         let b = [UInt8](data.dropFirst())
         let n = b.count / 2
         if n <= 0 { return }
-        let s = (0..<n).map { Int16(bitPattern: UInt16(b[2 * $0]) | (UInt16(b[2 * $0 + 1]) << 8)) }
+        var s = (0..<n).map { Int16(bitPattern: UInt16(b[2 * $0]) | (UInt16(b[2 * $0 + 1]) << 8)) }
+        if src == CROSS_SRC { s = s.map { Int16(Double($0) * 0.22) } }
         lock.lock(); defer { lock.unlock() }
         let sq = srcs[src] ?? SrcQ()
         srcs[src] = sq

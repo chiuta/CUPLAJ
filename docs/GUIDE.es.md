@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) · [Română](GUIDE.ro.md) · [Français](GUIDE.fr.md) · [Italiano](GUIDE.it.md) · **Español** · [Português](GUIDE.pt.md) · [Deutsch](GUIDE.de.md) · [Magyar](GUIDE.hu.md)
 
-_Versión: 1.11.0 · Última actualización: 2026-12-11_
+_Versión: 1.12.0 · Última actualización: 2026-12-11_
 
 ## 1. Antes de la función
 

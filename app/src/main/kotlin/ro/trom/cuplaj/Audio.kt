@@ -171,6 +171,7 @@ class Playout {
         if (n <= 0) return
         val s = ShortArray(n)
         ByteBuffer.wrap(data, off, n * 2).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(s)
+        if (src == Cross_SRC) for (i in 0 until n) s[i] = (s[i] * 0.22).toInt().toShort()
         val sq = srcs.getOrPut(src) { SrcQ() }
         synchronized(sq) {
             sq.q.addLast(s)

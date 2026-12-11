@@ -492,7 +492,8 @@ class MainActivity : Activity() {
         val selNums = App.peers.filter { it.id in sel }.map { it.number }
         val items = listOf(
             L.t("line_congest", App.optCongest), L.t("line_trace", App.optTrace), L.t("line_noise"), L.t("line_cut"),
-            L.t("line_wrong"), L.t("line_bill"), L.t("line_bottles")
+            L.t("line_wrong"), L.t("line_bill"), L.t("line_bottles"),
+            L.t("line_coins"), L.t("line_services"), L.t("line_cross"), L.t("line_breath")
         )
         pick(L.t("line_tools"), items) { i ->
             when (i) {
@@ -505,6 +506,24 @@ class MainActivity : Activity() {
                     else App.send(jo("t" to "wrong", "mode" to listOf("rand", "zone", "far")[j]))
                 }
                 5 -> App.send(jo("t" to "bill"))
+                7 -> pick(L.t("line_coins"), listOf(L.t("coins_on"), L.t("coins_off"), L.t("coins_plus"), L.t("coins_minus"))) { j ->
+                    when (j) {
+                        0 -> App.send(jo("t" to "lineopt", "coins" to true, "coinStart" to 3))
+                        1 -> App.send(jo("t" to "lineopt", "coins" to false))
+                        else -> if (to.isEmpty()) toast(L.t("sel_one")) else to.forEach { App.send(jo("t" to "coin", "to" to it, "add" to (if (j == 2) 1 else -1))) }
+                    }
+                }
+                8 -> {
+                    val e = edit(L.t("svc_hint"), App.servicesText.ifEmpty { L.t("svc_default") })
+                    e.isSingleLine = false; e.minLines = 3
+                    AlertDialog.Builder(this).setTitle(L.t("line_services")).setMessage(L.t("svc_hint")).setView(e).setNegativeButton(L.t("cancel"), null)
+                        .setPositiveButton(L.t("ok")) { _, _ -> App.sendServices(e.text.toString()) }.show()
+                }
+                9 -> pick(L.t("line_cross"), listOf(L.t("cross_sel"), L.t("cross_clear"))) { j ->
+                    if (j == 1) App.send(jo("t" to "cross", "clear" to true))
+                    else if (selNums.size != 2) toast(L.t("wrong_two")) else App.send(jo("t" to "cross", "a" to selNums[0], "b" to selNums[1]))
+                }
+                10 -> pick(L.t("line_breath"), listOf(L.t("breath_noise"), L.t("breath_motion"), L.t("breath_off"))) { j -> App.setBreath(listOf("noise", "motion", "")[j]) }
                 6 -> pick(L.t("line_bottles"), listOf(L.t("bottles_ask"), L.t("bottles_release"), L.t("bottles_seal"), L.t("bottles_clear"))) { j ->
                     App.send(jo("t" to "bottles", "op" to listOf("ask", "release", "seal", "clear")[j]))
                 }

@@ -31,7 +31,7 @@ class PeerInfo(
     val id: String, val name: String, val role: String, val number: String, val group: String,
     val line: Int, val slot: Int, val online: Boolean, val busy: Boolean, val mon: Boolean,
     val muted: Boolean, val bat: Int, val zone: Int = 0, val fx: String = "",
-    val noise: Int = 0, val nl: Int = 0, val nk: Int = 0, val ny: Int = 0
+    val noise: Int = 0, val nl: Int = 0, val nk: Int = 0, val ny: Int = 0, val coins: Int = -1
 )
 
 class Found(val name: String, val host: String, val locked: Boolean, val keyed: Boolean = false, val via: String = "lan")
@@ -116,6 +116,12 @@ object App {
     var peerName = ""
     var forNum = ""
     var congested = false
+    var noCoin = false
+    var coins = -1
+    var optCoins = false
+    var optCross = 0
+    var breathKind = ""
+    var servicesText = ""
     var knockFrom = ""
     var lineNoise = 0
     var bill: JSONObject? = null
@@ -670,7 +676,7 @@ object App {
                                 o.optString("id"), o.optString("name"), o.optString("role"), o.optString("number"),
                                 o.optString("group"), o.optInt("line"), o.optInt("slot"), o.optBoolean("online"),
                                 o.optBoolean("busy"), o.optBoolean("mon"), o.optBoolean("muted"), o.optInt("bat", -1), o.optInt("zone"), o.optString("fx"),
-                                o.optInt("noise"), o.optInt("nl"), o.optInt("nk"), o.optInt("ny")
+                                o.optInt("noise"), o.optInt("nl"), o.optInt("nk"), o.optInt("ny"), o.optInt("coins", -1)
                             )
                         )
                     }
@@ -682,6 +688,8 @@ object App {
                 optP2p = m.optInt("p2p", 1)
                 optCongest = m.optInt("congest")
                 optTrace = m.optInt("trace")
+                optCoins = m.optBoolean("coinsOn")
+                optCross = m.optInt("cross")
                 notify("peers")
             }
             "log" -> {
@@ -717,6 +725,10 @@ object App {
                 }.apply { isDaemon = true; start() }
             }
             "meterres" -> if (!m.optBoolean("open", true)) {
+                if (breathKind.isNotEmpty()) {
+                    val v = (40 + m.optInt("avg").coerceIn(0, 100) * 215 / 100)
+                    sendCue("spectators", "color", String.format("#%02x%02x%02x;8", v, v * 8 / 10, v / 2))
+                }
                 meterSummary = L.t("meter_result", L.t("meter_" + m.optString("kind")), m.optInt("avg"), m.optInt("max"), m.optInt("n"), m.optInt("of"))
                 log.add(meterSummary)
                 notify("meterfinal")
@@ -767,6 +779,18 @@ object App {
             "ringback" -> enter("ringback")
             "busy" -> enter("busy")
             "congest" -> { enter("busy"); congested = true; notify("phone") }
+            "nocoin" -> { enter("busy"); noCoin = true; notify("phone") }
+            "coins" -> { coins = m.optInt("n", -1); notify("phone") }
+            "service" -> {
+                peerNumber = m.optString("num")
+                peerName = m.optString("name").filter { it >= ' ' }.take(40)
+                forNum = ""
+                dialed.setLength(0)
+                enter("talking")
+                Voice.speak(ctx, m.optString("text").filter { it >= ' ' }.take(300), L.lang)
+            }
+            "servicesok" -> notify("toast:" + L.t("svc_saved", m.optInt("n")))
+            "crossres" -> notify("toast:" + L.t("cross_n", m.optInt("n")))
             "lineq" -> { lineNoise = m.optInt("level").coerceIn(0, 3); ui.removeCallbacks(crackle); if (lineNoise > 0) ui.postDelayed(crackle, 400) }
             "knock" -> {
                 knockFrom = m.optString("num")
@@ -1154,6 +1178,32 @@ object App {
         }
     }
 
+    /** „Sala care respiră”: la fiecare 8 s măsoară zgomotul sau mișcarea sălii și potrivește lumina ecranelor după rezultat. */
+    private val breath: Runnable = object : Runnable {
+        override fun run() {
+            if (breathKind.isEmpty() || net == null || role != "regie") { breathKind = ""; return }
+            sendMeter(breathKind, "spectators")
+            ui.postDelayed(this, 8000)
+        }
+    }
+
+    fun setBreath(kind: String) {
+        ui.removeCallbacks(breath)
+        breathKind = kind
+        if (kind.isNotEmpty()) ui.post(breath)
+    }
+
+    /** „958; Ora exactă; Ora exactă este {time}” pe fiecare rând. */
+    fun sendServices(text: String) {
+        servicesText = text
+        val arr = org.json.JSONArray()
+        for (l in text.lines()) {
+            val p = l.split(";", limit = 3).map { it.trim() }
+            if (p.size == 3) arr.put(jo("num" to p[0], "name" to p[1], "text" to p[2]))
+        }
+        send(jo("t" to "services", "list" to arr))
+    }
+
     fun knock() = send(jo("t" to "knock"))
     fun yieldLine() = send(jo("t" to "yield"))
     fun sendBottle(text: String) = send(jo("t" to "bottle", "text" to text.take(200)))
@@ -1182,7 +1232,7 @@ object App {
 
     fun enter(s: String) {
         ph = s
-        if (s != "busy") congested = false
+        if (s != "busy") { congested = false; noCoin = false }
         if (s == "idle") knockFrom = ""
         playout.tone = when (s) {
             "dialtone" -> Tones.DIAL

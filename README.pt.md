@@ -6,7 +6,7 @@
 
 > **Telefonia de linha partilhada para teatro imersivo**
 
-_Versão: 1.11.0 · Última atualização: 2026-12-11_
+_Versão: 1.12.0 · Última atualização: 2026-12-11_
 
 O CUPLAJ transforma uma frota de telemóveis Android comuns numa central telefónica privada para teatro imersivo. Organizadores e atores falam com os espectadores (e entre si) pela rede Wi‑Fi local do espaço — sem nuvem, sem contas, sem anúncios. A sua função distintiva é o *cuplaj*: a **linha partilhada** dos telefones fixos dos anos 80 até cerca de 2006, em que dois assinantes partilhavam a mesma linha, tocavam com cadências diferentes e podiam ouvir-se um ao outro.
 
@@ -34,7 +34,7 @@ O CUPLAJ transforma uma frota de telemóveis Android comuns numa central telefó
 - **Espetáculo inteligente (1.7)** — zonas que seguem o público pelo som, regras («quando alguém entra na zona 3, envia‑lhe…»), contador de público, efeitos de voz, legendas, texto multilingue e personalizado, ramificação da história.
 - **Ferramentas de cena (1.8)** — luzes Art‑Net/DMX, MIDI, onda de sinais, telefone estragado, segredo fragmentado, gravador fantasma, sinal de segurança (luzes de sala), Morse por vibração, relatório pós‑espetáculo.
 - **iPhone e iPad** — cliente completo e anfitrião (régie) em Swift, mesmo protocolo do Android: os dois misturam‑se livremente no mesmo espetáculo; compila‑se a partir do código com o Xcode (`ios/`).
-- **Ferramentas de linha (1.11)** — «todas as linhas estão ocupadas», estalidos na linha, chamada cortada, um clique leve quando a régie escuta; o vizinho de linha pode bater no descanso para pedir a linha; o «engano» liga dois desconhecidos; no fim cada um recebe a fatura telefónica e pode deixar uma mensagem na garrafa para o público seguinte.
+- **Ferramentas de linha (1.11)** — «todas as linhas estão ocupadas», estalidos na linha, chamada cortada, um clique leve quando a régie escuta; o vizinho de linha pode bater no descanso para pedir a linha; o «engano» liga dois desconhecidos; no fim cada um recebe a fatura telefónica e pode deixar uma mensagem na garrafa para o público seguinte. Desde a 1.12: telefone de fichas (as chamadas custam fichas ganhas a votar e a explorar), serviços automáticos em números curtos como a hora certa, linhas cruzadas e ecrãs que seguem o ruído da sala.
 
 ## Início rápido
 

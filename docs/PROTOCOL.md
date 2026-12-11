@@ -163,3 +163,14 @@ All control‑only unless noted; values are clamped by the hub.
 | `bottles` | `op` `ask`/`release`/`seal`/`clear` | `ask` sends `bottleask` to spectators; `seal` starts the next performance number; `release` sends each spectator one `bottle {text, show}` from an earlier performance; reply `bottlesres {n, old, show}` |
 
 `click` may carry `vol` 1–3 (monitoring trace). The staff `peers` list adds `noise`, `nl`, `nk`, `ny` per phone and `congest`, `trace`, `showNo`, `bottles` overall. Rules accept the triggers `knock` and `listen` (no argument); `self` is the phone that knocked or listened.
+
+## v1.12: coins, services, crossed lines
+
+| Message (client → hub) | Fields | Effect |
+|---|---|---|
+| `lineopt` (control) | `coins` true/false, `coinStart` 0–20 | Turns the coin telephone on or off; spectators receive `coins {n}` (`-1` = off) whenever their count changes |
+| `coin` (control) | `to`, `add` −5…5 | Gives or takes tokens (0–20 kept) |
+| `services` (control) | `list:[{num,name,text}]`, 12 at most | `num` 2–5 digits, not starting with 0, not an existing number; reply `servicesok {n}` |
+| `cross` (control) | `a`, `b` (numbers), `on`; or `clear` | 20 pairs at most; reply `crossres {n}` |
+
+A spectator with no tokens who dials gets `nocoin`. Dialling a service returns `service {num, name, text}` and no call is created; the phone speaks the text and hangs up locally. Crossed audio arrives on reserved source 252 and is played at 22 % volume. The staff `peers` list adds `coins` per phone (`-1` when off) and `coinsOn`, `coinStart`, `services`, `cross` overall.

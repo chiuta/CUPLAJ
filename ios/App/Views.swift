@@ -102,7 +102,7 @@ struct PhoneTab: View {
         case "ringing": return (m.ringParty || m.era < 1990) ? L.t("ph_ringing_plain") : L.t("ph_ringing", m.ringName.isEmpty ? m.ringNum : m.ringName)
         case "talking": return (m.knockFrom.isEmpty ? "" : L.t("ph_knock") + "\n") + L.t("ph_talking", m.peerName.isEmpty ? m.peerNumber : m.peerName) + (m.forNum.isEmpty ? "" : "  " + L.t("ph_for", m.forNum))
         case "listening": return L.t("ph_listening")
-        case "busy": return m.congested ? L.t("ph_congest") : L.t("ph_busy")
+        case "busy": return m.noCoin ? L.t("ph_nocoin") : (m.congested ? L.t("ph_congest") : L.t("ph_busy"))
         case "unknown": return L.t("ph_unknown")
         default: return ""
         }
@@ -185,7 +185,8 @@ struct PhoneTab: View {
                 }
             }
             if m.ph == "listening" { Button(m.intervening ? L.t("btn_inter_off") : L.t("btn_inter")) { m.toggleIntervene() }.padding(8).background(Color(white: 0.2)).cornerRadius(8) }
-            if m.line != 0 && (m.ph == "listening" || (m.ph == "busy" && !m.congested)) {
+            if m.coins >= 0 && m.ph == "idle" { Text(L.t("coins_n", m.coins)).font(.footnote) }
+            if m.line != 0 && (m.ph == "listening" || (m.ph == "busy" && !m.congested && !m.noCoin)) {
                 Button(L.t("btn_knock")) { m.knock() }.padding(8).background(Color(white: 0.2)).cornerRadius(8)
             }
             if m.line != 0 && m.ph == "talking" && !m.knockFrom.isEmpty {
@@ -281,6 +282,8 @@ struct RegieTab: View {
     @State private var to = "all"
     @State private var text = ""
     @State private var showTools = false
+    @State private var showSvc = false
+    @State private var svcText = ""
     @State private var picking: String?
     @State private var pickTarget = "all"
     var body: some View {
@@ -318,6 +321,19 @@ struct RegieTab: View {
                         Button(L.t("wrong_far")) { m.send(jo(["t": "wrong", "mode": "far"])) }
                     }
                     Button(L.t("line_bill")) { m.send(jo(["t": "bill"])) }
+                    Menu(L.t("line_coins")) {
+                        Button(L.t("coins_on")) { m.send(jo(["t": "lineopt", "coins": true, "coinStart": 3])) }
+                        Button(L.t("coins_off")) { m.send(jo(["t": "lineopt", "coins": false])) }
+                        Button(L.t("coins_plus")) { m.send(jo(["t": "coin", "to": to, "add": 1])) }
+                        Button(L.t("coins_minus")) { m.send(jo(["t": "coin", "to": to, "add": -1])) }
+                    }
+                    Button(L.t("line_services")) { svcText = m.servicesText.isEmpty ? L.t("svc_default") : m.servicesText; showSvc = true }
+                    Button(L.t("cross_clear")) { m.send(jo(["t": "cross", "clear": true])) }
+                    Menu(L.t("line_breath")) {
+                        Button(L.t("breath_noise")) { m.setBreath("noise") }
+                        Button(L.t("breath_motion")) { m.setBreath("motion") }
+                        Button(L.t("breath_off")) { m.setBreath("") }
+                    }
                     Menu(L.t("line_bottles")) {
                         Button(L.t("bottles_ask")) { m.send(jo(["t": "bottles", "op": "ask"])) }
                         Button(L.t("bottles_release")) { m.send(jo(["t": "bottles", "op": "release"])) }
@@ -360,6 +376,18 @@ struct RegieTab: View {
             }
             .navigationTitle(L.t("tab_regie"))
             .sheet(isPresented: $showTools) { ChainSetup() }
+            .sheet(isPresented: $showSvc) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(L.t("line_services")).font(.headline)
+                    Text(L.t("svc_hint")).font(.footnote)
+                    TextEditor(text: $svcText).frame(minHeight: 140).border(Color.gray.opacity(0.4))
+                    HStack {
+                        Button(L.t("cancel")) { showSvc = false }
+                        Spacer()
+                        Button(L.t("ok")) { m.sendServices(svcText); showSvc = false }
+                    }
+                }.padding()
+            }
             .fileImporter(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }), allowedContentTypes: [.image, .movie, .audio]) { r in
                 if case .success(let u) = r, let k = picking {
                     let ok = u.startAccessingSecurityScopedResource()
@@ -383,6 +411,7 @@ struct PeerRow: View {
         if p.busy { parts.append("busy") }
         if !p.fx.isEmpty { parts.append("fx " + p.fx) }
         if p.noise > 0 { parts.append("〰\(p.noise)") }
+        if p.coins >= 0 { parts.append("🪙\(p.coins)") }
         if p.nl + p.nk + p.ny > 0 { parts.append("👂\(p.nl) ✊\(p.nk) 🤝\(p.ny)") }
         return parts.joined(separator: " · ")
     }

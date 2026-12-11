@@ -9,7 +9,7 @@ struct Msg: Identifiable { let id = UUID(); let from: String, num: String, text:
 struct PeerInfo: Identifiable {
     var id: String; var name: String; var role: String; var number: String; var group: String
     var line: Int; var slot: Int; var online: Bool; var busy: Bool; var mon: Bool; var muted: Bool; var bat: Int; var zone: Int; var fx: String
-    var noise = 0; var nl = 0; var nk = 0; var ny = 0
+    var noise = 0; var nl = 0; var nk = 0; var ny = 0; var coins = -1
 }
 
 struct Step: Identifiable, Equatable {
@@ -80,6 +80,11 @@ final class AppModel: ObservableObject {
     @Published var chainSummary = ""
     @Published var reportMd = ""
     @Published var congested = false
+    @Published var noCoin = false
+    @Published var coins = -1
+    @Published var breathKind = ""
+    @Published var servicesText = ""
+    private var breathWork: DispatchWorkItem?
     @Published var knockFrom = ""
     @Published var billText = ""
     @Published var bottleAsk = false
@@ -362,7 +367,7 @@ final class AppModel: ObservableObject {
                 PeerInfo(id: $0.optString("id"), name: $0.optString("name"), role: $0.optString("role"), number: $0.optString("number"), group: $0.optString("group"),
                          line: $0.optInt("line"), slot: $0.optInt("slot"), online: $0.optBool("online"), busy: $0.optBool("busy"), mon: $0.optBool("mon"),
                          muted: $0.optBool("muted"), bat: $0.optInt("bat", -1), zone: $0.optInt("zone"), fx: $0.optString("fx"),
-                         noise: $0.optInt("noise"), nl: $0.optInt("nl"), nk: $0.optInt("nk"), ny: $0.optInt("ny"))
+                         noise: $0.optInt("noise"), nl: $0.optInt("nl"), nk: $0.optInt("nk"), ny: $0.optInt("ny"), coins: $0.optInt("coins", -1))
             }
             optCongest = m.optInt("congest"); optTrace = m.optInt("trace")
             optListen = m.optBool("listen", true); optClick = m.optBool("click", true); optPeerMsg = m.optBool("peerMsg", true); optP2p = m.optInt("p2p", 1)
@@ -402,6 +407,10 @@ final class AppModel: ObservableObject {
             }
         case "meterres":
             if !m.optBool("open", true) {
+                if !breathKind.isEmpty {
+                    let v = 40 + min(max(m.optInt("avg"), 0), 100) * 215 / 100
+                    sendCue(to: "spectators", kind: "color", text: String(format: "#%02x%02x%02x;8", Int32(v), Int32(v * 8 / 10), Int32(v / 2)))
+                }
                 meterSummary = L.t("meter_result", L.t("meter_" + m.optString("kind")), m.optInt("avg"), m.optInt("max"), m.optInt("n"), m.optInt("of"))
                 log.append(meterSummary)
                 showToast(meterSummary)
@@ -425,6 +434,15 @@ final class AppModel: ObservableObject {
         case "ringback": enter("ringback")
         case "busy": enter("busy")
         case "congest": enter("busy"); congested = true
+        case "nocoin": enter("busy"); noCoin = true
+        case "coins": coins = m.optInt("n", -1)
+        case "service":
+            peerNumber = m.optString("num"); peerName = cleanText(m.optString("name"), 40); forNum = ""
+            dialed = ""
+            enter("talking")
+            speech.say(cleanText(m.optString("text"), 300), lang: lang)
+        case "servicesok": showToast(L.t("svc_saved", m.optInt("n")))
+        case "crossres": showToast(L.t("cross_n", m.optInt("n")))
         case "lineq":
             lineNoise = min(max(m.optInt("level"), 0), 3)
             crackleWork?.cancel()
@@ -601,6 +619,30 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// "Breathing room": every 8 s measure the room's noise or movement and match the screens' light to it.
+    func setBreath(_ kind: String) {
+        breathWork?.cancel()
+        breathKind = kind
+        if !kind.isEmpty { breathTick() }
+    }
+
+    private func breathTick() {
+        if breathKind.isEmpty || net == nil || role != "regie" { breathKind = ""; return }
+        sendMeter(breathKind, to: "spectators")
+        breathWork = after(8) { [weak self] in self?.breathTick() }
+    }
+
+    /// One service per line: number; name; spoken text.
+    func sendServices(_ text: String) {
+        servicesText = text
+        var arr = [Any]()
+        for l in text.components(separatedBy: "\n") {
+            let p = l.split(separator: ";", maxSplits: 2, omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+            if p.count == 3 { arr.append(jo(["num": p[0], "name": p[1], "text": p[2]])) }
+        }
+        send(jo(["t": "services", "list": arr]))
+    }
+
     func knock() { send(jo(["t": "knock"])) }
     func yieldLine() { send(jo(["t": "yield"])) }
     func sendBottle(_ text: String) { send(jo(["t": "bottle", "text": String(text.prefix(200))])) }
@@ -631,7 +673,7 @@ final class AppModel: ObservableObject {
 
     func enter(_ s: String) {
         ph = s
-        if s != "busy" { congested = false }
+        if s != "busy" { congested = false; noCoin = false }
         if s == "idle" { knockFrom = "" }
         switch s {
         case "dialtone": audio.playout.setTone(Tones.dial)

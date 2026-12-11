@@ -147,7 +147,7 @@ Ideile 9, 10 și 13 cer cel mai puțin cod raportat la efectul scenic. Ideile 6,
 
 Înaintea pasului 2 trebuie adăugat un ecran de acord care spune publicului că regia poate asculta și înregistra.
 
-## Starea ideilor (la versiunea 1.11.0)
+## Starea ideilor (la versiunea 1.12.0)
 
 | Nr. | Idee | Stare |
 | --- | --- | --- |
@@ -157,7 +157,11 @@ Ideile 9, 10 și 13 cer cel mai puțin cod raportat la efectul scenic. Ideile 6,
 | 12 | Greșeală de număr | Făcut în 1.11.0: aleator, aceeași zonă, zone diferite, două telefoane alese |
 | 18 | Factura telefonică | Făcut în 1.11.0 |
 | 19 | Mesaj în sticlă | Făcut în 1.11.0 ca text; varianta vocală rămâne de făcut |
-| 1–6, 8, 11, 13–17, 20 | Celelalte | Nefăcute |
+| 6 | Fire încrucișate | Făcut în 1.12.0; încrucișarea a două telefoane alese doar din regia Android |
+| 8 | Servicii speciale | Făcut în 1.12.0 ca text rostit de vocea sistemului; fără meniuri din taste |
+| 11 | Telefonul public cu fise | Făcut în 1.12.0 |
+| 17 | Sala care respiră | Făcut în 1.12.0 pentru lumina ecranelor; fără ieșire DMX |
+| 1–5, 13–16, 20 | Celelalte | Nefăcute |
 
 Toate cele de mai sus sunt verificate doar prin teste automate, nu pe telefoane reale.
 

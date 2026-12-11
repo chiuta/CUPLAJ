@@ -6,7 +6,7 @@
 
 > **Közös vonalas telefonálás immerzív színházhoz**
 
-_Verzió: 1.11.0 · Utolsó frissítés: 2026-12-11_
+_Verzió: 1.12.0 · Utolsó frissítés: 2026-12-11_
 
 A CUPLAJ hétköznapi Android-telefonok flottáját alakítja magán telefonközponttá immerzív színház számára. A szervezők és a színészek a helyszín helyi Wi‑Fi hálózatán beszélnek a nézőkkel (és egymással) — felhő, fiók és reklám nélkül. Névadó funkciója a *cuplaj*: az 1980-as évektől nagyjából 2006-ig használt vezetékes telefonok **közös vonala**, amelyen két előfizető osztozott, eltérő ritmusban csengettek, és hallhatták egymást.
 
@@ -34,7 +34,7 @@ A CUPLAJ hétköznapi Android-telefonok flottáját alakítja magán telefonköz
 - **Okos előadás (1.7)** — hanggal követő zónák, szabályok („ha valaki belép a 3. zónába, küldd neki…”), közönségmérő, hangeffektek, feliratok, többnyelvű és személyre szabott szöveg, a történet elágaztatása.
 - **Színpadi eszközök (1.8)** — Art‑Net/DMX fények, MIDI, jelzéshullám, süket telefon, szétosztott titok, szellemmagnó, biztonsági jelzés (nézőtéri fények), Morze rezgéssel, előadás utáni jelentés.
 - **iPhone és iPad** — teljes kliens és házigazda (rendezői) Swiftben, ugyanaz a protokoll, mint Androidon: egy előadáson belül szabadon keverhetők; forrásból építhető Xcode‑dal (`ios/`).
-- **Vonaleszközök (1.11)** — „minden vonal foglalt”, recsegés a vonalban, megszakított hívás, halk kattanás, amikor a rendezői belehallgat; az ikervonal-szomszéd a villán kopogva kérheti a vonalat; a „téves hívás” két idegent kapcsol össze; a végén mindenki telefonszámlát kap, és palackpostát hagyhat a következő közönségnek.
+- **Vonaleszközök (1.11)** — „minden vonal foglalt”, recsegés a vonalban, megszakított hívás, halk kattanás, amikor a rendezői belehallgat; az ikervonal-szomszéd a villán kopogva kérheti a vonalat; a „téves hívás” két idegent kapcsol össze; a végén mindenki telefonszámlát kap, és palackpostát hagyhat a következő közönségnek. Az 1.12 óta: érmés telefon (a hívások szavazással és felfedezéssel szerzett érmébe kerülnek), rövid számos robotszolgáltatások, például a pontos idő, áthallás és a terem zaját követő kijelzők.
 
 ## Gyors kezdés
 

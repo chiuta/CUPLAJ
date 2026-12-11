@@ -580,6 +580,11 @@ class HubTest {
     }
 
     @Test
+    fun fise() {
+        assertEquals(0L, runCoins().toLong())
+    }
+
+    @Test
     fun v17() {
         assertEquals(0L, runV17().toLong())
     }
@@ -1524,5 +1529,104 @@ fun runLine(): Int {
     check("golire", r2.nextOf(setOf("bottlesres"), 1500)?.let { r2.next("bottlesres")?.getInt("n") ?: it.getInt("n") } == 0)
     hub2.stop()
     println(if (fails == 0) "LINIE OK" else "LINIE ESECURI: $fails")
+    return fails
+}
+
+/** 1.12: telefonul cu fise, servicii speciale, fire încrucișate. */
+fun runCoins(): Int {
+    fails = 0
+    val port = TP + 38
+    var saved = ""
+    val hub = Hub("F", "1234", "", port, null, false)
+    hub.onPersist = { saved = it }
+    hub.crossDuty = 7
+    hub.start(); Thread.sleep(400)
+    val r = C("fr", "Regie", "regie", room = "", port = port)
+    val a = C("fa", "Ana", "spectator", room = "", port = port)
+    val b = C("fb", "Bob", "spectator", room = "", port = port)
+    val c = C("fc", "Cora", "spectator", room = "", port = port)
+    val d = C("fd", "Dan", "spectator", room = "", port = port)
+    // ---- fise
+    a.send("t" to "lineopt", "coins" to true)
+    check("spectatorul nu poate porni fisele", a.next("coins", 300) == null)
+    r.send("t" to "lineopt", "coins" to true, "coinStart" to 1)
+    check("fise pornite: fiecare spectator află câte are", a.next("coins")?.getInt("n") == 1 && b.next("coins")?.getInt("n") == 1)
+    a.send("t" to "dial", "number" to b.number); b.next("ring")
+    check("apelul nerăspuns nu costă", a.next("coins", 300) == null)
+    b.send("t" to "answer"); a.next("connected")
+    check("convorbirea legată costă o fisă pe cel care a sunat", a.next("coins")?.getInt("n") == 0 && b.next("coins", 300) == null)
+    Thread.sleep(1100); a.send("t" to "hangup"); a.next("ended"); b.next("ended")
+    a.send("t" to "dial", "number" to b.number)
+    check("fără fise: nocoin, nu sună", a.next("nocoin") != null && b.next("ring", 300) == null)
+    a.send("t" to "hangup")
+    r.send("t" to "coin", "to" to "num:" + a.number, "add" to 99)
+    check("regia dă fise (cel mult 5 o dată)", a.next("coins")?.getInt("n") == 5)
+    a.send("t" to "coin", "to" to "num:" + a.number, "add" to 5)
+    check("spectatorul nu își poate da fise", a.next("coins", 300) == null)
+    r.send("t" to "poll", "to" to "spectators", "q" to "Q", "opts" to org.json.JSONArray(listOf("x", "y")))
+    val pid = b.next("poll")!!.getString("id")
+    b.send("t" to "vote", "id" to pid, "o" to 0)
+    check("un vot aduce o fisă", b.next("coins")?.getInt("n") == 2)
+    b.send("t" to "vote", "id" to pid, "o" to 1)
+    check("schimbarea votului nu mai aduce fise", b.next("coins", 300) == null)
+    b.send("t" to "zone", "z" to 4)
+    check("o zonă nouă aduce o fisă", b.next("coins")?.getInt("n") == 3)
+    r.send("t" to "dial", "number" to a.number)
+    check("echipa sună fără fise", a.next("ring") != null)
+    r.send("t" to "hangup"); Thread.sleep(200)
+    r.drain(); r.send("t" to "peers")
+    check("regia vede fisele; starea se salvează", r.next("peers")!!.let { it.getBoolean("coinsOn") && it.getJSONArray("list").toString().contains("\"coins\":5") } && saved.contains("\"coinsOn\":true"))
+    r.send("t" to "lineopt", "coins" to false)
+    check("fise oprite: clienții primesc -1", a.next("coins")?.getInt("n") == -1)
+    // ---- servicii speciale
+    val sv = org.json.JSONArray()
+    sv.put(jo("num" to "958", "name" to "Ora exactă", "text" to "Bună, {name}. Ora exactă este {time}."))
+    sv.put(jo("num" to "0958", "name" to "x", "text" to "y"))
+    sv.put(jo("num" to a.number, "name" to "x", "text" to "y"))
+    sv.put(jo("num" to "9", "name" to "x", "text" to "y"))
+    sv.put(jo("num" to "931", "name" to "Informații", "text" to ""))
+    a.send("t" to "services", "list" to sv)
+    check("spectatorul nu poate defini servicii", a.next("servicesok", 300) == null)
+    r.send("t" to "services", "list" to sv)
+    check("servicii: doar cel valid e primit (fără prefix 0, fără numere existente, cu text)", r.next("servicesok")?.getInt("n") == 1)
+    a.drain()
+    a.send("t" to "dial", "number" to "958")
+    val s = a.next("service")
+    check("serviciu: nume, text cu {name} și {time} înlocuite", s != null && s.getString("name") == "Ora exactă" && Regex("Bună, Ana\\. Ora exactă este \\d\\d:\\d\\d\\.").matches(s.getString("text")))
+    a.send("t" to "hangup"); Thread.sleep(150)
+    a.send("t" to "dial", "number" to b.number)
+    check("după serviciu, telefonul sună normal", b.next("ring") != null)
+    b.send("t" to "answer"); a.next("connected"); b.next("connected")
+    // ---- fire încrucișate
+    c.send("t" to "dial", "number" to d.number); d.next("ring"); d.send("t" to "answer"); c.next("connected"); d.next("connected")
+    a.audio(0)
+    check("fără încrucișare, convorbirile sunt separate", b.gotAudio() && !c.gotAudio(300) && !d.gotAudio(300))
+    a.send("t" to "cross", "a" to a.number, "b" to c.number)
+    check("spectatorul nu poate încrucișa fire", a.next("crossres", 300) == null)
+    r.send("t" to "cross", "a" to a.number, "b" to c.number)
+    check("fire încrucișate: o pereche", r.next("crossres")?.getInt("n") == 1)
+    b.drain(); c.drain(); d.drain()
+    a.audio(0)
+    check("vocea Anei ajunge slab la Cora (cealaltă convorbire), nu și la Dan", b.gotAudio() && c.gotAudio() && !d.gotAudio(300))
+    b.audio(0)
+    check("și vocea lui Bob (partenerul Anei) se aude la Cora", c.gotAudio())
+    c.audio(0)
+    check("și invers: Cora se aude la Ana", a.gotAudio() && d.gotAudio())
+    hub.crossDuty = 0
+    a.drain(); c.drain()
+    a.audio(0)
+    check("în afara ferestrei de intermitență nu trece nimic", !c.gotAudio(300))
+    hub.crossDuty = 7
+    r.send("t" to "cross", "clear" to true)
+    check("fire descurcate", r.next("crossres")?.getInt("n") == 0)
+    c.drain(); a.audio(0)
+    check("după descurcare, din nou separate", !c.gotAudio(300))
+    hub.stop(); Thread.sleep(300)
+    val hub2 = Hub("F", "1234", "", port, saved, false); hub2.start(); Thread.sleep(400)
+    val e = C("fe", "Eva", "spectator", room = "", port = port)
+    e.send("t" to "dial", "number" to "958")
+    check("serviciile supraviețuiesc repornirii hubului", e.next("service") != null)
+    hub2.stop()
+    println(if (fails == 0) "FISE OK" else "FISE ESECURI: $fails")
     return fails
 }

@@ -228,7 +228,8 @@ class PhoneTab(a: MainActivity) : Tab(a) {
         val era = App.era
         val dialed = App.dialed.toString()
         return when (App.ph) {
-            "idle" -> if (era >= 2000 && dialed.isNotEmpty()) dialed else if (App.connected) L.t("ph_idle") else L.t("ph_noline")
+            "idle" -> (if (era >= 2000 && dialed.isNotEmpty()) dialed else if (App.connected) L.t("ph_idle") else L.t("ph_noline")) +
+                (if (App.coins >= 0 && App.connected) "\n" + L.t("coins_n", App.coins) else "")
             "dialtone" -> L.t("ph_dialtone")
             "dialing" -> L.t("ph_dialing", dialed)
             "ringback" -> L.t("ph_ringback", dialed)
@@ -237,7 +238,7 @@ class PhoneTab(a: MainActivity) : Tab(a) {
                 (if (era >= 1990) "\n" + nameOf(App.peerNumber) else "") +
                 (if (App.forNum.isNotEmpty()) "\n" + L.t("ph_for", fmtNum(App.forNum)) else "")
             "listening" -> L.t("ph_listening")
-            "busy" -> if (App.congested) L.t("ph_congest") else L.t("ph_busy")
+            "busy" -> if (App.noCoin) L.t("ph_nocoin") else if (App.congested) L.t("ph_congest") else L.t("ph_busy")
             "unknown" -> L.t("ph_unknown")
             else -> ""
         }
@@ -261,7 +262,7 @@ class PhoneTab(a: MainActivity) : Tab(a) {
             it.visibility = if (ph == "listening") View.VISIBLE else View.GONE
             it.text = if (App.intervening) L.t("btn_inter_off") else L.t("btn_inter")
         }
-        knockBtn?.visibility = if (App.line != 0 && (ph == "listening" || (ph == "busy" && !App.congested))) View.VISIBLE else View.GONE
+        knockBtn?.visibility = if (App.line != 0 && (ph == "listening" || (ph == "busy" && !App.congested && !App.noCoin))) View.VISIBLE else View.GONE
         yieldBtn?.visibility = if (ph == "talking" && App.knockFrom.isNotEmpty() && App.line != 0) View.VISIBLE else View.GONE
     }
 
@@ -680,7 +681,7 @@ class RegieTab(a: MainActivity) : Tab(a) {
             val bat = if (p.bat in 0..100) "  " + p.bat + "%" + (if (p.bat < 20) " ⚠" else "") else ""
             val grp = if (p.group.isNotEmpty()) "  [" + p.group + "]" else ""
             val zf = (if (p.zone > 0) "  📍" + p.zone else "") + (if (p.fx.isNotEmpty()) "  🎙" + L.t("fx_" + p.fx) else "") +
-                (if (p.noise > 0) "  〰" + p.noise else "") + (if (p.nl + p.nk + p.ny > 0) "  👂" + p.nl + " ✊" + p.nk + " 🤝" + p.ny else "")
+                (if (p.noise > 0) "  〰" + p.noise else "") + (if (p.coins >= 0) "  🪙" + p.coins else "") + (if (p.nl + p.nk + p.ny > 0) "  👂" + p.nl + " ✊" + p.nk + " 🤝" + p.ny else "")
             val t = a.tv(st + p.name + " · " + roleLabel(p.role) + " · " + fmtNum(p.number) + line + grp + bat + zf, 15f, if (p.online) Color.WHITE else DIM)
             t.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8))
             t.background = a.box(if (p.id in sel) ACC else c("#2B2F36"))
