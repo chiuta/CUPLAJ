@@ -126,7 +126,7 @@ public final class Hub {
     private var gapOn = false
     private var coinsOn = false, coinStart = 3
     private var opOn = false
-    private final class OpReq { let id: Int; let from: Peer; let to: String; init(_ i: Int, _ f: Peer, _ t: String) { id = i; from = f; to = t } }
+    private final class OpReq { let id: Int; let from: Peer; let to: String; let at = nowMs(); init(_ i: Int, _ f: Peer, _ t: String) { id = i; from = f; to = t } }
     private var opQ = [OpReq]()
     private var opSeq = 0
     private var sockets = [(String, String)]()
@@ -1476,6 +1476,11 @@ public final class Hub {
     private func sweep() {
         let now = nowMs()
         for c in Array(calls.values) where !c.connected && now - c.t0 > ringTimeoutMs { endCall(c, nil, "noanswer") }
+        for r in opQ where now - r.at > 60000 {
+            opQ.removeAll { $0 === r }
+            if r.from.online && r.from.callId == 0 { sendTo(r.from, jo(["t": "busy"])); r.from.offhook = false }
+            for s in plist() where isStaff(s) && s.online { sendTo(s, jo(["t": "opdone", "id": r.id])) }
+        }
     }
 
     private func monitor(_ p: Peer, _ number: String) {

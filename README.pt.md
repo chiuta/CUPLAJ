@@ -6,7 +6,7 @@
 
 > **Telefonia de linha partilhada para teatro imersivo**
 
-_Versão: 1.14.0 · Última atualização: 2026-12-11_
+_Versão: 1.14.1 · Última atualização: 2026-12-11_
 
 O CUPLAJ transforma uma frota de telemóveis Android comuns numa central telefónica privada para teatro imersivo. Organizadores e atores falam com os espectadores (e entre si) pela rede Wi‑Fi local do espaço — sem nuvem, sem contas, sem anúncios. A sua função distintiva é o *cuplaj*: a **linha partilhada** dos telefones fixos dos anos 80 até cerca de 2006, em que dois assinantes partilhavam a mesma linha, tocavam com cadências diferentes e podiam ouvir-se um ao outro.
 

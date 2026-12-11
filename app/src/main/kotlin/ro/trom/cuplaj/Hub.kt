@@ -1171,7 +1171,7 @@ class Hub(
             }
             "bottle" -> {
                 val x = clean(m.optString("text"), 200)
-                val ok = x.isNotEmpty() && p.role == "spectator" && bottled.add(p.id) && bottles.size < 200
+                val ok = x.isNotEmpty() && p.role == "spectator" && bottles.size < 200 && bottled.add(p.id)
                 if (ok) { bottles.add(Pair(showNo, x)); persist(); logEvent("mesaj în sticlă de la " + label(p)) }
                 sendTo(p, jo("t" to "bottleres", "ok" to ok))
             }
@@ -1613,6 +1613,15 @@ class Hub(
         for (c in calls.values.toList()) {
             if (!c.connected && now - c.t0 > ringTimeoutMs) endCall(c, null, "noanswer")
         }
+        // centrala: cererea la care nu răspunde nimeni într-un minut se închide cu „ocupat”
+        for (r in opQ.filter { now - it.at > 60000 }) {
+            opQ.remove(r)
+            if (r.from.online && r.from.callId == 0) { sendTo(r.from, jo("t" to "busy")); r.from.offhook = false }
+            for (s in peers.values) if (isStaff(s) && s.online) sendTo(s, jo("t" to "opdone", "id" to r.id))
+        }
+        // fantomele plecate nu rămân în lista abonaților
+        val gone = peers.values.filter { it.id.startsWith("ghost-") && !it.online && now - it.seen > 15000 }
+        if (gone.isNotEmpty()) { for (q in gone) peers.remove(q.id); broadcastPeers() }
     }
 
     private fun monitor(p: Peer, number: String) {

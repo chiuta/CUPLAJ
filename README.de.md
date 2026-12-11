@@ -6,7 +6,7 @@
 
 > **Gemeinschaftsanschluss-Telefonie für immersives Theater**
 
-_Version: 1.14.0 · Letzte Aktualisierung: 2026-12-11_
+_Version: 1.14.1 · Letzte Aktualisierung: 2026-12-11_
 
 CUPLAJ verwandelt eine Flotte gewöhnlicher Android-Telefone in eine private Telefonanlage für immersives Theater. Organisatoren und Schauspieler sprechen über das lokale WLAN des Veranstaltungsorts mit den Zuschauern (und untereinander) — ohne Cloud, ohne Konten, ohne Werbung. Das Kernmerkmal ist der *Cuplaj*: der **Gemeinschaftsanschluss** der Festnetztelefone von den 1980er-Jahren bis etwa 2006, bei dem sich zwei Teilnehmer eine Leitung teilten, mit unterschiedlichem Rhythmus klingelten und einander mithören konnten.
 

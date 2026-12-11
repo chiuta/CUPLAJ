@@ -657,6 +657,10 @@ object App {
         when (m.optString("t")) {
             "welcome" -> {
                 send(jo("t" to "myera", "era" to era))
+                if (role != "regie" && !prefs().getBoolean("consent", false)) {
+                    prefs().edit().putBoolean("consent", true).apply()
+                    ui.postDelayed({ notify("bigtext:" + L.t("consent_note")) }, 600)
+                }
                 number = m.optString("number")
                 myFx = m.optString("fx").takeIf { it in VoiceFx.KINDS }?.let { VoiceFx(it) }
                 if (role == "regie") ui.postDelayed({ sendRules() }, 800)
@@ -836,10 +840,10 @@ object App {
             "knocked" -> notify("toast:" + L.t("knock_sent"))
             "orch" -> {
                 val sq = m.optJSONArray("seq")
-                if (sq != null) for (i in 0 until sq.length()) {
+                if (sq != null) for (i in 0 until minOf(sq.length(), Orch.MAX_NOTES)) {
                     val e = sq.optJSONArray(i) ?: continue
-                    val f = e.optInt(1); val ms = e.optInt(2)
-                    ui.postDelayed({ playout.effect(Fx.beep(f, ms, 0.5)) }, e.optLong(0))
+                    val f = e.optInt(1).coerceIn(50, 4000); val ms = e.optInt(2).coerceIn(20, 2000)
+                    ui.postDelayed({ playout.effect(Fx.beep(f, ms, 0.5)) }, e.optLong(0).coerceIn(0L, 70000L))
                 }
             }
             "orchres" -> notify("toast:" + L.t("orch_res", m.optInt("n"), m.optInt("notes")))

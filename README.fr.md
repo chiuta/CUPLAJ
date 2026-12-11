@@ -6,7 +6,7 @@
 
 > **Téléphonie à ligne partagée pour le théâtre immersif**
 
-_Version : 1.14.0 · Dernière mise à jour : 2026-12-11_
+_Version : 1.14.1 · Dernière mise à jour : 2026-12-11_
 
 CUPLAJ transforme une flotte de téléphones Android ordinaires en central téléphonique privé pour le théâtre immersif. Organisateurs et acteurs parlent aux spectateurs (et entre eux) via le Wi‑Fi local du lieu — sans cloud, sans compte, sans publicité. Sa fonction phare est le *cuplaj* : la **ligne partagée** des téléphones fixes des années 1980 jusqu'à environ 2006, où deux abonnés se partageaient une même ligne, sonnaient avec des cadences différentes et pouvaient s'entendre l'un l'autre.
 

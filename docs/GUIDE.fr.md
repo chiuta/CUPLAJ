@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) · [Română](GUIDE.ro.md) · **Français** · [Italiano](GUIDE.it.md) · [Español](GUIDE.es.md) · [Português](GUIDE.pt.md) · [Deutsch](GUIDE.de.md) · [Magyar](GUIDE.hu.md)
 
-_Version : 1.14.0 · Dernière mise à jour : 2026-12-11_
+_Version : 1.14.1 · Dernière mise à jour : 2026-12-11_
 
 ## 1. Avant le spectacle
 

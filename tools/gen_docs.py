@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from docs_src import D, LANGS, NAMES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION, DATE = "1.14.0", "2026-12-11"
+VERSION, DATE = "1.14.1", "2026-12-11"
 RELEASE = "1.10.0"  # GitHub release whose files the download links point to (APK/IPA signed/packaged after 1.9.0)
 REPO = "https://github.com/chiuta/CUPLAJ"
 

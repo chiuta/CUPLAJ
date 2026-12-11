@@ -2,6 +2,18 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## 1.14.1 — 2026‑12‑11
+
+Adversarial audit of the new code (hub, protocol, clients):
+
+* **Fixed**: a switchboard request nobody answers now closes with *busy* after 60 s instead of leaving the caller on ringback for ever (e.g. when the only staff phone drops).
+* **Fixed**: simulated phones that left stayed in the subscriber list; the hub now removes them 15 s after they disconnect. Stopping and starting the phantom audience quickly could leave old simulated phones running; each start now has its own generation.
+* **Fixed**: the ring orchestra and its clients trusted the numbers in `orch`; a hub sending huge durations could have exhausted memory. Clients now clamp frequency (50–4000 Hz), length (20–2000 ms), delay (70 s) and note count (32).
+* **Fixed**: a message in a bottle marked the sender as having sent one even when the 200-bottle limit rejected it.
+* **Added**: a one-time notice on a spectator's or actor's first connection that the team can listen to calls, may record them and may play sounds into the receiver (8 languages, Android and iPhone).
+* Checked, no change needed: every new control message is staff-only or harmless for a spectator (`myera`, `socket`); per-peer flood limits already cover them (40 JSON messages and 90 audio frames per second); the `cuplaj://socket/` link asks for confirmation.
+* Still open: bottle texts are shown to other spectators unmoderated (the control can clear them before release); the notice is shown once per install, not once per show.
+
 ## 1.14.0 — 2026‑12‑11
 
 Fourth batch of ideas from the December review:

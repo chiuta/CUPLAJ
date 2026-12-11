@@ -343,6 +343,10 @@ final class AppModel: ObservableObject {
         switch m.optString("t") {
         case "welcome":
             send(jo(["t": "myera", "era": era]))
+            if role != "regie" && !UserDefaults.standard.bool(forKey: "consent") {
+                UserDefaults.standard.set(true, forKey: "consent")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.bigText = L.t("consent_note") }
+            }
             number = m.optString("number")
             let fx = m.optString("fx")
             myFx = VoiceFx.KINDS.contains(fx) ? VoiceFx(fx) : nil
@@ -459,9 +463,10 @@ final class AppModel: ObservableObject {
         case "knocked": showToast(L.t("knock_sent"))
         case "orch":
             if let sq = m["seq"] as? [Any] {
-                for e in sq {
+                for e in sq.prefix(Orch.maxNotes) {
                     guard let t = e as? [Int], t.count == 3 else { continue }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(t[0]) / 1000) { [weak self] in self?.audio.playout.effect(Fx.beep(Double(t[1]), t[2], 0.5)) }
+                    let at = min(max(t[0], 0), 70000), f = min(max(t[1], 50), 4000), ms = min(max(t[2], 20), 2000)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(at) / 1000) { [weak self] in self?.audio.playout.effect(Fx.beep(Double(f), ms, 0.5)) }
                 }
             }
         case "opreq":

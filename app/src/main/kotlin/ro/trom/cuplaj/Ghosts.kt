@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class Ghosts(private val port: Int, private val pin: String, private val room: String) {
     @Volatile private var run = false
+    @Volatile private var gen = 0
     private val numbers = CopyOnWriteArrayList<String>()
     private val conns = CopyOnWriteArrayList<Conn>()
     val dials = AtomicInteger()
@@ -24,17 +25,19 @@ class Ghosts(private val port: Int, private val pin: String, private val room: S
     /** Pornește n fantome (1..60); apelurile repetate nu adaugă peste 60. */
     fun start(n: Int) {
         run = true
+        val my = gen
         val k = n.coerceIn(1, 60 - conns.size.coerceAtMost(60))
-        for (i in 0 until k) Thread { one(conns.size + i) }.apply { isDaemon = true; start() }
+        for (i in 0 until k) Thread { one(conns.size + i, my) }.apply { isDaemon = true; start() }
     }
 
     fun stop() {
         run = false
+        gen++
         for (c in conns) try { c.close() } catch (_: Exception) {}
         conns.clear(); numbers.clear()
     }
 
-    private fun one(idx: Int) {
+    private fun one(idx: Int, my: Int) {
         try {
             val s = Socket("127.0.0.1", port)
             val c = Conn(SocketChan(s), null, false)
@@ -50,7 +53,7 @@ class Ghosts(private val port: Int, private val pin: String, private val room: S
             var giveUp = 0L
             val reader = Thread {
                 try {
-                    while (run) {
+                    while (run && gen == my) {
                         val f = c.readFrame()
                         if (f.type != T_JSON) continue
                         val m = parseJson(f)
@@ -68,7 +71,7 @@ class Ghosts(private val port: Int, private val pin: String, private val room: S
                 } catch (_: Exception) {}
             }
             reader.isDaemon = true; reader.start()
-            while (run) {
+            while (run && gen == my) {
                 Thread.sleep(250)
                 val now = System.currentTimeMillis()
                 if (inCall) {
