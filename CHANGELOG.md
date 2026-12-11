@@ -2,6 +2,20 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## 1.11.0 — 2026‑12‑11
+
+First batch of ideas from the December review (`docs/RECENZIE.ro.md`, in Romanian), on Android and iPhone:
+
+* **State of the line**: the control sets *all circuits busy* (0–100 % of spectator calls get a busy tone and a notice), **crackle** on chosen phones (levels 0–3) and can **cut** a call (`ended` with `why: dropped`).
+* **Party‑line neighbour**: while the neighbour talks, a phone on the same line can **tap the hook** (the callers hear two clicks and see the request, at most once per 3 s); the caller can **give up the line**. The hub counts listening, knocking and yielding per phone (shown to the control) and two new rule triggers, `knock` and `listen`, react to them.
+* **Eavesdropping trace**: the control's discreet listening can leave a click of adjustable strength (0 = none, as before; 1–3).
+* **Wrong number**: the control joins two free spectators (any two, same zone, different zones, or two selected ones); both phones ring and the call connects when both have answered.
+* **Telephone bill**: on request every phone receives its own list of calls (made, received, missed, listened in), total talk time and neighbour statistics, as shareable text.
+* **Message in a bottle** (text, 200 characters, one per spectator per performance): the control asks for messages, *seals* the performance, and at a later performance delivers the old messages to the new audience. They are kept in the hub's saved state.
+* iPhone: translated strings with positional placeholders (`%1$s`, `%2$d`) were shown unformatted; the formatter now handles them. Found while porting, never seen on a device because the iPhone app has not run on one.
+* 39 new strings in 8 languages; new protocol messages in `docs/PROTOCOL.md`; new tests (Kotlin `runLine`, Swift `testLineFeatures`); the era tests now also run under JUnit.
+* Not tested on real devices. Not done from the review: phantom audience, shadow hub, browser client, timeline editor, switchboard era, crossed lines, special services, coin phone, calls across time, NFC sockets, ringtone orchestra, handset touch, breathing room, captions; the voice version of the bottle.
+
 ## 1.10.0 — 2026‑11‑26
 
 * **Three new telephone eras on Android and iPhone**, picked on the start screen or switched live by the control:

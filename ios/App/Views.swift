@@ -19,6 +19,42 @@ struct MainView: View {
         .accentColor(gold)
         .sheet(item: Binding(get: { m.pollCur.map { PollBox(m: $0) } }, set: { if $0 == nil { m.pollCur = nil } })) { PollSheet(box: $0) }
         .sheet(item: Binding(get: { m.chainCur.map { PollBox(m: $0) } }, set: { if $0 == nil { m.chainCur = nil } })) { ChainSheet(box: $0) }
+        .sheet(isPresented: Binding(get: { !m.billText.isEmpty }, set: { if !$0 { m.billText = "" } })) { BillSheet(text: m.billText) }
+        .sheet(isPresented: $m.bottleAsk) { BottleSheet() }
+    }
+}
+
+/// End-of-show telephone bill: plain text the spectator can keep or share.
+struct BillSheet: View {
+    let text: String
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(text).font(.system(.body, design: .monospaced))
+                ShareLink(item: text) { Label(L.t("share"), systemImage: "square.and.arrow.up") }
+            }.padding()
+        }
+    }
+}
+
+/// A few words for tomorrow's audience, asked for by the control phone.
+struct BottleSheet: View {
+    @EnvironmentObject var m: AppModel
+    @State private var text = ""
+    var body: some View {
+        VStack(spacing: 16) {
+            Text(L.t("bottle_title")).font(.headline)
+            TextField(L.t("bottle_hint"), text: $text).textFieldStyle(.roundedBorder)
+            HStack {
+                Button(L.t("cancel")) { m.bottleAsk = false }
+                Spacer()
+                Button(L.t("ok")) {
+                    let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !s.isEmpty { m.sendBottle(s) }
+                    m.bottleAsk = false
+                }
+            }
+        }.padding()
     }
 }
 
@@ -64,9 +100,9 @@ struct PhoneTab: View {
         case "dialing": return L.t("ph_dialing")
         case "ringback": return L.t("ph_ringback")
         case "ringing": return (m.ringParty || m.era < 1990) ? L.t("ph_ringing_plain") : L.t("ph_ringing", m.ringName.isEmpty ? m.ringNum : m.ringName)
-        case "talking": return L.t("ph_talking", m.peerName.isEmpty ? m.peerNumber : m.peerName) + (m.forNum.isEmpty ? "" : "  " + L.t("ph_for", m.forNum))
+        case "talking": return (m.knockFrom.isEmpty ? "" : L.t("ph_knock") + "\n") + L.t("ph_talking", m.peerName.isEmpty ? m.peerNumber : m.peerName) + (m.forNum.isEmpty ? "" : "  " + L.t("ph_for", m.forNum))
         case "listening": return L.t("ph_listening")
-        case "busy": return L.t("ph_busy")
+        case "busy": return m.congested ? L.t("ph_congest") : L.t("ph_busy")
         case "unknown": return L.t("ph_unknown")
         default: return ""
         }
@@ -149,6 +185,12 @@ struct PhoneTab: View {
                 }
             }
             if m.ph == "listening" { Button(m.intervening ? L.t("btn_inter_off") : L.t("btn_inter")) { m.toggleIntervene() }.padding(8).background(Color(white: 0.2)).cornerRadius(8) }
+            if m.line != 0 && (m.ph == "listening" || (m.ph == "busy" && !m.congested)) {
+                Button(L.t("btn_knock")) { m.knock() }.padding(8).background(Color(white: 0.2)).cornerRadius(8)
+            }
+            if m.line != 0 && m.ph == "talking" && !m.knockFrom.isEmpty {
+                Button(L.t("btn_yield")) { m.yieldLine() }.padding(8).background(Color(white: 0.2)).cornerRadius(8)
+            }
             Toggle(m.speaker ? L.t("spk_on") : L.t("spk_off"), isOn: Binding(get: { m.speaker }, set: { m.changeSpeaker($0) })).padding(.horizontal, 30)
             Spacer()
         }.padding(.top, 8)
@@ -256,6 +298,33 @@ struct RegieTab: View {
                     if Media.KINDS[kind] != nil { Button(L.t("media_send")) { picking = kind; pickTarget = to } }
                     Button(L.t("btn_era_sweep")) { m.sendCue(to: "all", kind: "era", text: "1985,1995,2003,2025,2045,2080;4000") }
                 }
+                Section(header: Text(L.t("line_tools"))) {
+                    Menu(L.t("line_congest", m.optCongest)) {
+                        ForEach([0, 30, 60, 100], id: \.self) { v in Button("\(v) %") { m.send(jo(["t": "lineopt", "congest": v])) } }
+                    }
+                    Menu(L.t("line_trace", m.optTrace)) {
+                        ForEach(0..<4, id: \.self) { v in Button("\(v)") { m.send(jo(["t": "lineopt", "trace": v])) } }
+                    }
+                    Menu(L.t("line_noise")) {
+                        ForEach(0..<4, id: \.self) { v in Button("\(v)") { m.send(jo(["t": "noise", "to": to, "level": v])) } }
+                    }
+                    Button(L.t("line_cut")) {
+                        let num = to.hasPrefix("num:") ? String(to.dropFirst(4)) : (m.peers.first { "id:" + $0.id == to }?.number ?? "")
+                        if num.isEmpty { m.showToast(L.t("sel_one")) } else { m.send(jo(["t": "cut", "number": num])) }
+                    }
+                    Menu(L.t("line_wrong")) {
+                        Button(L.t("wrong_rand")) { m.send(jo(["t": "wrong", "mode": "rand"])) }
+                        Button(L.t("wrong_zone")) { m.send(jo(["t": "wrong", "mode": "zone"])) }
+                        Button(L.t("wrong_far")) { m.send(jo(["t": "wrong", "mode": "far"])) }
+                    }
+                    Button(L.t("line_bill")) { m.send(jo(["t": "bill"])) }
+                    Menu(L.t("line_bottles")) {
+                        Button(L.t("bottles_ask")) { m.send(jo(["t": "bottles", "op": "ask"])) }
+                        Button(L.t("bottles_release")) { m.send(jo(["t": "bottles", "op": "release"])) }
+                        Button(L.t("bottles_seal")) { m.send(jo(["t": "bottles", "op": "seal"])) }
+                        Button(L.t("bottles_clear")) { m.send(jo(["t": "bottles", "op": "clear"])) }
+                    }
+                }
                 Section(header: Text(L.t("tools18"))) {
                     Button(L.t("tool_chain")) { showTools = true }
                     HStack {
@@ -313,6 +382,8 @@ struct PeerRow: View {
         if p.muted { parts.append("muted") }
         if p.busy { parts.append("busy") }
         if !p.fx.isEmpty { parts.append("fx " + p.fx) }
+        if p.noise > 0 { parts.append("〰\(p.noise)") }
+        if p.nl + p.nk + p.ny > 0 { parts.append("👂\(p.nl) ✊\(p.nk) 🤝\(p.ny)") }
         return parts.joined(separator: " · ")
     }
     var body: some View {

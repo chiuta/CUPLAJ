@@ -153,4 +153,84 @@ final class HubTests: XCTestCase {
         XCTAssertTrue(until { ba2.last("welcome") != nil })
         XCTAssertEqual(ba2.last("welcome")?.optString("number"), num)
     }
+
+    /// 1.11: congestion, eavesdropping trace, cut, party-line knock/yield, wrong number, bill, message in a bottle.
+    func testLineFeatures() {
+        let p = port()
+        var saved = ""
+        let h = Hub(hubName: "T", pin: "123456", port: p)
+        h.onPersist = { saved = $0 }
+        h.start()
+        Thread.sleep(forTimeInterval: 0.3)
+        let (r, br) = client(p, id: "r", name: "Regie", role: "regie", pin: "123456")
+        let (a, ba) = client(p, id: "a", name: "Ana")
+        let (b, bb) = client(p, id: "b", name: "Bob")
+        let (c, bc) = client(p, id: "c", name: "Cora")
+        XCTAssertTrue(until { br.last("welcome") != nil && ba.last("welcome") != nil && bb.last("welcome") != nil && bc.last("welcome") != nil })
+        let na = ba.last("welcome")!.optString("number"), nb = bb.last("welcome")!.optString("number"), nc = bc.last("welcome")!.optString("number")
+        // all circuits busy
+        r.send(jo(["t": "lineopt", "congest": 100, "trace": 2]))
+        Thread.sleep(forTimeInterval: 0.2)
+        a.send(jo(["t": "dial", "number": nb]))
+        XCTAssertTrue(until { ba.last("congest") != nil })
+        XCTAssertNil(bb.last("ring"))
+        a.send(jo(["t": "hangup"]))
+        r.send(jo(["t": "lineopt", "congest": 0]))
+        Thread.sleep(forTimeInterval: 0.2)
+        // call, trace click, knock, yield
+        r.send(jo(["t": "couple", "a": "a", "b": "c"]))
+        XCTAssertTrue(until { bc.last("line")?.optInt("slot") == 1 })
+        a.send(jo(["t": "dial", "number": nb]))
+        XCTAssertTrue(until { bb.last("ring") != nil })
+        b.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { ba.last("connected") != nil && bb.last("connected") != nil })
+        r.send(jo(["t": "monitor", "number": na]))
+        XCTAssertTrue(until { ba.last("click")?.optInt("vol") == 2 })
+        r.send(jo(["t": "hangup"]))
+        c.send(jo(["t": "offhook"]))
+        XCTAssertTrue(until { bc.last("listening") != nil })
+        c.send(jo(["t": "knock"]))
+        XCTAssertTrue(until { ba.last("knock")?.optString("num") == nc && bc.last("knocked") != nil })
+        c.send(jo(["t": "hangup"]))
+        Thread.sleep(forTimeInterval: 1.1)
+        a.send(jo(["t": "yield"]))
+        XCTAssertTrue(until { bc.last("freed") != nil && bb.last("ended") != nil })
+        // wrong number between b and c
+        r.send(jo(["t": "uncouple", "id": "a"]))
+        Thread.sleep(forTimeInterval: 0.2)
+        r.send(jo(["t": "wrong", "a": nb, "b": nc]))
+        XCTAssertTrue(until { bb.last("ring")?.optBool("blind") == true && bc.last("ring")?.optBool("blind") == true })
+        b.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { bb.last("ringback") != nil })
+        c.send(jo(["t": "answer"]))
+        XCTAssertTrue(until { bc.last("connected")?.optString("peer") == nb })
+        r.send(jo(["t": "cut", "number": nb]))
+        XCTAssertTrue(until { bc.last("ended")?.optString("why") == "dropped" })
+        // bill
+        r.send(jo(["t": "bill"]))
+        XCTAssertTrue(until { ba.last("bill") != nil && br.last("billres")?.optInt("n") == 3 })
+        let bill = ba.last("bill")!
+        XCTAssertEqual(bill.optInt("ny"), 1)
+        XCTAssertEqual((bill.optArray("items") ?? []).count, 1)
+        XCTAssertEqual(bc.last("bill")?.optInt("nk"), 1)
+        // message in a bottle survives a restart and reaches the next audience
+        a.send(jo(["t": "bottle", "text": "Salut, public de maine!"]))
+        XCTAssertTrue(until { ba.last("bottleres")?.optBool("ok") == true })
+        r.send(jo(["t": "bottles", "op": "seal"]))
+        XCTAssertTrue(until { br.last("bottlesres")?.optInt("show") == 2 })
+        for n in [r, a, b, c] { n.stop() }
+        h.stop()
+        XCTAssertTrue(saved.contains("bottles"))
+        let p2 = port()
+        let h2 = Hub(hubName: "T", pin: "123456", port: p2, restore: saved)
+        h2.start(); defer { h2.stop() }
+        Thread.sleep(forTimeInterval: 0.3)
+        let (r2, br2) = client(p2, id: "r2", name: "Regie", role: "regie", pin: "123456"); defer { r2.stop() }
+        let (e, be) = client(p2, id: "e", name: "Eva"); defer { e.stop() }
+        XCTAssertTrue(until { br2.last("welcome") != nil && be.last("welcome") != nil })
+        r2.send(jo(["t": "bottles", "op": "release"]))
+        XCTAssertTrue(until { be.last("bottle")?.optString("text") == "Salut, public de maine!" })
+        XCTAssertEqual(clickAmp(0), 0.35)
+        XCTAssertLessThan(clickAmp(1), clickAmp(3))
+    }
 }

@@ -54,3 +54,8 @@ public enum Era {
         return nil
     }
 }
+
+/// Loudness of the click heard in the receiver: 0 = the neighbour lifts the receiver (clear), 1-3 = the trace left by the control phone listening in.
+public func clickAmp(_ vol: Int) -> Double {
+    switch vol { case 1: return 0.05; case 2: return 0.12; case 3: return 0.25; default: return 0.35 }
+}

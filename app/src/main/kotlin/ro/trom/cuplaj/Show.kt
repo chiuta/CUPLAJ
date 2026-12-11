@@ -365,7 +365,7 @@ object Rules {
             val once = left.remove("once")
             val on = left.getOrNull(0) ?: continue
             val (arg, mk) = when (on) {
-                "solved" -> Pair(0, "")
+                "solved", "knock", "listen" -> Pair(0, "")
                 "zone", "pollwin" -> Pair(left.getOrNull(1)?.toIntOrNull() ?: continue, "")
                 "meter" -> {
                     val k = left.getOrNull(1) ?: continue
@@ -398,7 +398,7 @@ object Rules {
             val kind = o.optString("kind")
             val on = o.optString("on")
             val to = o.optString("to")
-            if (kind !in ALLOWED || on !in setOf("zone", "pollwin", "meter", "solved")) continue
+            if (kind !in ALLOWED || on !in setOf("zone", "pollwin", "meter", "solved", "knock", "listen")) continue
             if (!(to in setOf("all", "staff", "spectators", "actors", "self") || Regex("(num|id|grp):[A-Za-z0-9 _.-]{1,40}").matches(to))) continue
             out.add(Rule(o.optString("id").filter { it.isLetterOrDigit() }.take(8).ifEmpty { "r$i" }, on, o.optInt("arg"), o.optString("mk"), to, kind, o.optString("text").filter { it >= ' ' }.take(200), o.optBoolean("once")))
         }

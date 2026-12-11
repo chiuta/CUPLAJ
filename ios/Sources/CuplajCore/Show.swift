@@ -349,7 +349,7 @@ public enum Rules {
             var arg = 0
             var mk = ""
             switch on {
-            case "solved": break
+            case "solved", "knock", "listen": break
             case "zone", "pollwin":
                 guard left.count > 1, let a = Int(left[1]) else { continue }
                 arg = a
@@ -376,7 +376,7 @@ public enum Rules {
         for (i, e) in a.prefix(50).enumerated() {
             guard let o = e as? JSONObject else { continue }
             let kind = o.optString("kind"), on = o.optString("on"), to = o.optString("to")
-            if !ALLOWED.contains(kind) || !["zone", "pollwin", "meter", "solved"].contains(on) || !validTarget(to) { continue }
+            if !ALLOWED.contains(kind) || !["zone", "pollwin", "meter", "solved", "knock", "listen"].contains(on) || !validTarget(to) { continue }
             var id = String(o.optString("id").filter { $0.isLetter || $0.isNumber }.prefix(8))
             if id.isEmpty { id = "r\(i)" }
             let text = String(String.UnicodeScalarView(o.optString("text").unicodeScalars.filter { $0.value >= 32 }).prefix(200))

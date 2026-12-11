@@ -145,3 +145,21 @@ Idle limits apply per channel: 10 s to send `hello`, 60 s of silence afterwards 
 * `meter` (control only): `{kind:"noise|motion",secs 1..30,to}` → recipients get `meterreq`, answer `meterval {id,v 0..100}`; the hub pushes `meterres {avg,max,n,of,open}` and closes after secs + 3 s, then evaluates `meter` rules on the average.
 * `setfx` (control only): `{id,k}`, k in robot, radio, echo, deep, high, lofi or empty; the hub sends `fx` to that phone and includes it in `welcome` and the peer list.
 * Cue text: `pickLang` (all parts must be `xx=…`), then `{name}` and `{number}` are replaced locally.
+
+## v1.11: line tools
+
+All control‑only unless noted; values are clamped by the hub.
+
+| Message (client → hub) | Fields | Effect |
+|---|---|---|
+| `lineopt` | `congest` 0–100, `trace` 0–3 | Share of spectator calls refused with `congest`; strength of the click left by discreet monitoring. Saved with the hub state |
+| `noise` | `to` (target), `level` 0–3 | Targets receive `lineq {level}` and add crackle during calls |
+| `cut` | `number` | Ends that phone's call: `ended {why:"dropped"}` |
+| `wrong` | `mode` `rand`/`zone`/`far`, or `a` and `b` (numbers) | Blind call between two free spectators; both get `ring {blind:true}`; the first to answer gets `ringback`; reply `wrongres {ok}` |
+| `knock` (any phone) | – | If the sender's line partner is in a connected call: its members get `knock {num}`, the sender `knocked`; one per 3 s; fires rule trigger `knock` |
+| `yield` (any phone) | – | A member of a connected call who has a line partner hangs up; the partner gets `freed` |
+| `bill` | – | Every online phone except control gets `bill {items:[{n,name,s,k}], total, nl, nk, ny, number, show}` with `k` = `out`, `in`, `missed`, `noans`, `listen`; reply `billres {n}` |
+| `bottle` (spectator) | `text` ≤ 200 | One per spectator per performance, 200 kept at most; reply `bottleres {ok}` |
+| `bottles` | `op` `ask`/`release`/`seal`/`clear` | `ask` sends `bottleask` to spectators; `seal` starts the next performance number; `release` sends each spectator one `bottle {text, show}` from an earlier performance; reply `bottlesres {n, old, show}` |
+
+`click` may carry `vol` 1–3 (monitoring trace). The staff `peers` list adds `noise`, `nl`, `nk`, `ny` per phone and `congest`, `trace`, `showNo`, `bottles` overall. Rules accept the triggers `knock` and `listen` (no argument); `self` is the phone that knocked or listened.

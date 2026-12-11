@@ -30,7 +30,7 @@ enum L {
         return a[i].isEmpty ? a[0] : a[i]
     }
 
-    /// %s and %d placeholders, filled in order (as on Android).
+    /// %s and %d placeholders filled in order, and positional %1$s / %2$d (as on Android).
     static func t(_ k: String, _ args: Any...) -> String {
         let f = t(k)
         var out = ""
@@ -39,6 +39,19 @@ enum L {
         while i < f.endIndex {
             let c = f[i]
             if c == "%", f.index(after: i) < f.endIndex {
+                // positional form %1$s / %2$d, as written in the shared translation table
+                var j = f.index(after: i)
+                var digits = ""
+                while j < f.endIndex, f[j].isNumber, f[j].isASCII { digits.append(f[j]); j = f.index(after: j) }
+                if !digits.isEmpty, j < f.endIndex, f[j] == "$" {
+                    let k = f.index(after: j)
+                    if k < f.endIndex, f[k] == "s" || f[k] == "d" {
+                        let ix = (Int(digits) ?? 1) - 1
+                        out += ix >= 0 && ix < args.count ? "\(args[ix])" : ""
+                        i = f.index(after: k)
+                        continue
+                    }
+                }
                 let d = f[f.index(after: i)]
                 if d == "s" || d == "d" {
                     out += n < args.count ? "\(args[n])" : ""

@@ -1,5 +1,7 @@
 # CUPLAJ 1.8 — an honest review
 
+> **Update, 2026‑12‑11.** A newer and wider review, written for 1.10.0 with twenty proposed ideas and their status, is in [`RECENZIE.ro.md`](RECENZIE.ro.md) (Romanian). The text below is the 1.8 review, kept as written.
+
 Written 2026‑11‑25 by the same assistant that wrote most of the code, so read it as a self‑audit, not as independent testing. Competitor facts come only from public store listings and articles (sources at the end) and may be out of date; where I could not verify something I say so.
 
 ## Verdict in five lines

@@ -217,6 +217,16 @@ class MainActivity : Activity() {
             k == "chain" -> chainDialog()
             k == "chainfinal" -> bigText(App.chainSummary)
             k == "report" -> shareText(App.reportMd)
+            k == "bill" -> {
+                val s = App.billText()
+                AlertDialog.Builder(this).setTitle(L.t("bill_title")).setMessage(s).setPositiveButton(L.t("ok"), null)
+                    .setNeutralButton(L.t("share")) { _, _ -> shareText(s) }.show()
+            }
+            k == "bottleask" -> {
+                val e = edit(L.t("bottle_hint"), "")
+                AlertDialog.Builder(this).setTitle(L.t("bottle_title")).setView(e).setNegativeButton(L.t("cancel"), null)
+                    .setPositiveButton(L.t("ok")) { _, _ -> if (e.text.isNotBlank()) App.sendBottle(e.text.toString()) }.show()
+            }
             k == "pollfinal" -> bigText(App.pollSummary)
             k == "log" -> logView?.let { v -> v.text = App.log.joinToString("\n") }
             screen == "main" -> {
@@ -473,6 +483,33 @@ class MainActivity : Activity() {
                 5 -> App.requestReport()
             }
         }.show()
+    }
+
+    /** Unelte de linie (1.11): circuite ocupate, urmă de ascultare, zgomot, tăiere, greșeală de număr, facturi, mesaje în sticlă. */
+    fun lineDialog(to: List<String>, sel: List<String>) {
+        fun pick(title: String, labels: List<String>, f: (Int) -> Unit) =
+            AlertDialog.Builder(this).setTitle(title).setItems(labels.toTypedArray()) { _, i -> f(i) }.show()
+        val selNums = App.peers.filter { it.id in sel }.map { it.number }
+        val items = listOf(
+            L.t("line_congest", App.optCongest), L.t("line_trace", App.optTrace), L.t("line_noise"), L.t("line_cut"),
+            L.t("line_wrong"), L.t("line_bill"), L.t("line_bottles")
+        )
+        pick(L.t("line_tools"), items) { i ->
+            when (i) {
+                0 -> pick(L.t("line_congest", App.optCongest), listOf("0 %", "30 %", "60 %", "100 %")) { j -> App.send(jo("t" to "lineopt", "congest" to listOf(0, 30, 60, 100)[j])) }
+                1 -> pick(L.t("line_trace", App.optTrace), listOf("0", "1", "2", "3")) { j -> App.send(jo("t" to "lineopt", "trace" to j)) }
+                2 -> if (to.isEmpty()) toast(L.t("sel_one")) else pick(L.t("line_noise"), listOf("0", "1", "2", "3")) { j -> to.forEach { App.send(jo("t" to "noise", "to" to it, "level" to j)) } }
+                3 -> if (selNums.isEmpty()) toast(L.t("sel_one")) else selNums.forEach { App.send(jo("t" to "cut", "number" to it)) }
+                4 -> pick(L.t("line_wrong"), listOf(L.t("wrong_rand"), L.t("wrong_zone"), L.t("wrong_far"), L.t("wrong_sel"))) { j ->
+                    if (j == 3) { if (selNums.size != 2) toast(L.t("wrong_two")) else App.send(jo("t" to "wrong", "a" to selNums[0], "b" to selNums[1])) }
+                    else App.send(jo("t" to "wrong", "mode" to listOf("rand", "zone", "far")[j]))
+                }
+                5 -> App.send(jo("t" to "bill"))
+                6 -> pick(L.t("line_bottles"), listOf(L.t("bottles_ask"), L.t("bottles_release"), L.t("bottles_seal"), L.t("bottles_clear"))) { j ->
+                    App.send(jo("t" to "bottles", "op" to listOf("ask", "release", "seal", "clear")[j]))
+                }
+            }
+        }
     }
 
     /** Sondaj primit de la regie: întrebarea și opțiunile ca butoane. */

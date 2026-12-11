@@ -27,6 +27,16 @@ public final class Peer {
     public var nCalls = 0
     public var nZones = 0
     public var fx = ""
+    public var noise = 0
+    public var nListen = 0
+    public var nKnock = 0
+    public var nYield = 0
+    public var listenAt: Int64 = 0
+    public var knockAt: Int64 = 0
+    var recs = [CallRec]()
+    func rec(_ num: String, _ name: String, _ secs: Int, _ kind: String) {
+        if recs.count < 60 { recs.append(CallRec(num: num, name: name, secs: secs, kind: kind)) }
+    }
     public var p2p = false
     public var udp: sockaddr_in?
     public var local = false
@@ -49,10 +59,16 @@ public final class Peer {
     }
 }
 
+/// One line of the telephone bill: kind = out, in, missed, noans, listen.
+struct CallRec { let num: String; let name: String; let secs: Int; let kind: String }
+
 final class Call {
     let id: Int
     var a: Peer
     var b: Peer
+    var blind = false
+    var ansA = false
+    var ansB = false
     var connected = false
     let t0 = nowMs()
     var tConn: Int64 = 0
@@ -103,6 +119,9 @@ public final class Hub {
     private var calls = [Int: Call]()
     private var callSeq = 0, lineSeq = 0, srcSeq = 0, nReg = 0, nAct = 0, nSpec = 0
     private var allowListen = true, clickOnJoin = true, peerMsg = true
+    private var congest = 0, trace = 0, showNo = 1
+    private var bottles = [(Int, String)]()
+    private var bottled = Set<String>()
     public var p2pMode = 1
     private var log = [String]()
     public var ringTimeoutMs: Int64 = 40000
@@ -188,7 +207,9 @@ public final class Hub {
                 "line": q.line, "slot": q.slot, "src": q.src, "muted": q.muted])
         }
         return jsonString(jo(["peers": arr, "nReg": nReg, "nAct": nAct, "nSpec": nSpec, "lineSeq": lineSeq, "srcSeq": srcSeq,
-                              "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode]))
+                              "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode,
+                              "congest": congest, "trace": trace, "showNo": showNo,
+                              "bottles": bottles.map { jo(["s": $0.0, "x": $0.1]) } as [Any]]))
     }
 
     private func restoreState(_ o: JSONObject) {
@@ -198,6 +219,12 @@ public final class Hub {
         p2pMode = o.optInt("p2p", 1)
         clickOnJoin = o.optBool("click", true)
         peerMsg = o.optBool("peerMsg", true)
+        congest = min(max(o.optInt("congest"), 0), 100)
+        trace = min(max(o.optInt("trace"), 0), 3)
+        showNo = min(max(o.optInt("showNo", 1), 1), 100000)
+        for e in (o.optArray("bottles") ?? []).prefix(200) {
+            if let j = e as? JSONObject { bottles.append((j.optInt("s"), cleanText(j.optString("x"), 200))) }
+        }
         for e in o.optArray("peers") ?? [] {
             guard let j = e as? JSONObject else { continue }
             let id = j.optString("id")
@@ -597,7 +624,7 @@ public final class Hub {
         for r in rules where r.on == on {
             let ok: Bool
             switch on {
-            case "solved": ok = true
+            case "solved", "knock", "listen": ok = true
             case "zone", "pollwin": ok = r.arg == arg
             case "meter": ok = r.meterKind == mk && v >= r.arg
             default: ok = false
@@ -650,10 +677,11 @@ public final class Hub {
     private func peersJson() -> JSONObject {
         let arr: [Any] = plist().map { q in
             jo(["id": q.id, "name": q.name, "role": q.role, "number": q.number, "group": q.group, "line": q.line, "slot": q.slot,
-                "online": q.online, "muted": q.muted, "bat": q.bat, "zone": q.zone, "fx": q.fx,
+                "online": q.online, "muted": q.muted, "bat": q.bat, "zone": q.zone, "fx": q.fx, "noise": q.noise, "nl": q.nListen, "nk": q.nKnock, "ny": q.nYield,
                 "busy": q.callId != 0 || q.offhook, "mon": q.callId != 0 && calls[q.callId]?.connected == true])
         }
-        return jo(["t": "peers", "list": arr, "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode])
+        return jo(["t": "peers", "list": arr, "listen": allowListen, "click": clickOnJoin, "peerMsg": peerMsg, "p2p": p2pMode,
+                   "congest": congest, "trace": trace, "showNo": showNo, "bottles": bottles.count])
     }
 
     private func broadcastPeers() {
@@ -917,11 +945,148 @@ public final class Hub {
                 persist(); broadcastPeers()
             }
         case "peers": if isStaff(p) { sendTo(p, peersJson()) }
+        case "lineopt":
+            if reg {
+                congest = min(max(m.optInt("congest", congest), 0), 100)
+                trace = min(max(m.optInt("trace", trace), 0), 3)
+                logEvent("linie: circuite ocupate \(congest) %, urmă de ascultare \(trace)")
+                persist(); broadcastPeers()
+            }
+        case "noise":
+            if reg {
+                let lv = min(max(m.optInt("level"), 0), 3)
+                for q in targets(cleanText(m.optString("to"), 60), nil) {
+                    q.noise = lv
+                    sendTo(q, jo(["t": "lineq", "level": lv]))
+                }
+                broadcastPeers()
+            }
+        case "cut":
+            if reg, let q = plist().first(where: { $0.number == m.optString("number") }), let c = calls[q.callId] {
+                endCall(c, nil, "dropped"); broadcastPeers()
+            }
+        case "wrong":
+            if reg {
+                let ok = wrongNumber(m.optString("mode"), m.optString("a"), m.optString("b"))
+                sendTo(p, jo(["t": "wrongres", "ok": ok]))
+                broadcastPeers()
+            }
+        case "knock": knock(p)
+        case "yield":
+            if let c = calls[p.callId], c.connected, !p.listening, let pa = partnerOf(p) {
+                p.nYield += 1
+                hangup(p)
+                sendTo(pa, jo(["t": "freed"]))
+                logEvent("cedează linia " + label(p) + " → " + label(pa))
+                broadcastPeers()
+            }
+        case "bill":
+            if reg {
+                var n = 0
+                for q in plist() where q.online && q.role != "regie" { sendTo(q, billJson(q)); n += 1 }
+                sendTo(p, jo(["t": "billres", "n": n]))
+                logEvent("facturi trimise: \(n)")
+            }
+        case "bottle":
+            let x = cleanText(m.optString("text"), 200)
+            var ok = false
+            if !x.isEmpty && p.role == "spectator" && !bottled.contains(p.id) && bottles.count < 200 {
+                bottled.insert(p.id)
+                bottles.append((showNo, x))
+                ok = true
+                persist()
+                logEvent("mesaj în sticlă de la " + label(p))
+            }
+            sendTo(p, jo(["t": "bottleres", "ok": ok]))
+        case "bottles":
+            if reg {
+                switch m.optString("op") {
+                case "ask": for q in plist() where q.online && q.role == "spectator" && !bottled.contains(q.id) { sendTo(q, jo(["t": "bottleask"])) }
+                case "seal": showNo += 1; bottled.removeAll(); persist()
+                case "clear": bottles.removeAll(); bottled.removeAll(); persist()
+                case "release":
+                    let old = bottles.filter { $0.0 < showNo }.shuffled()
+                    let to = plist().filter { $0.online && $0.role == "spectator" }
+                    if !old.isEmpty {
+                        for (i, q) in to.enumerated() {
+                            let b = old[i % old.count]
+                            sendTo(q, jo(["t": "bottle", "text": b.1, "show": b.0]))
+                        }
+                    }
+                    logEvent("mesaje în sticlă livrate: \(old.isEmpty ? 0 : to.count)")
+                default: break
+                }
+                sendTo(p, jo(["t": "bottlesres", "n": bottles.count, "old": bottles.filter { $0.0 < showNo }.count, "show": showNo]))
+            }
         default: break
         }
     }
 
     // ------------------------------------------------------------------ telephony
+
+    private func idle(_ q: Peer) -> Bool {
+        if !q.online || q.callId != 0 || q.offhook { return false }
+        if let pa = partnerOf(q), pa.callId != 0 || pa.offhook { return false }
+        return true
+    }
+
+    /// "Wrong number": links two free spectators; both phones ring and the call connects once both have answered.
+    private func wrongNumber(_ mode: String, _ na: String, _ nb: String) -> Bool {
+        var a: Peer?
+        var b: Peer?
+        if !na.isEmpty && !nb.isEmpty {
+            a = plist().first { $0.number == na }
+            b = plist().first { $0.number == nb }
+        } else {
+            let free = plist().filter { $0.role == "spectator" && idle($0) }.shuffled()
+            search: for x in free {
+                for y in free {
+                    if x === y || partnerOf(x) === y { continue }
+                    let ok: Bool
+                    switch mode {
+                    case "zone": ok = x.zone != 0 && x.zone == y.zone
+                    case "far": ok = x.zone != y.zone
+                    default: ok = true
+                    }
+                    if ok { a = x; b = y; break search }
+                }
+            }
+        }
+        guard let pa = a, let pb = b, pa !== pb, idle(pa), idle(pb), partnerOf(pa) !== pb else { return false }
+        callSeq += 1
+        let c = Call(id: callSeq, a: pa, b: pb)
+        c.blind = true
+        calls[c.id] = c
+        pa.callId = c.id
+        pb.callId = c.id
+        sendTo(pa, jo(["t": "ring", "num": pb.number, "name": "", "pat": pa.slot, "who": pa.number, "blind": true]))
+        sendTo(pb, jo(["t": "ring", "num": pa.number, "name": "", "pat": pb.slot, "who": pb.number, "blind": true]))
+        logEvent("greșeală de număr: " + label(pa) + " ↔ " + label(pb))
+        return true
+    }
+
+    /// The party-line neighbour taps the hook: the people in the call hear it and see that the line is wanted.
+    private func knock(_ p: Peer) {
+        guard let pa = partnerOf(p), let c = calls[pa.callId] else { return }
+        let now = nowMs()
+        if !c.connected || pa.listening || (p.callId != 0 && !p.listening) || now - p.knockAt < 3000 { return }
+        p.knockAt = now
+        p.nKnock += 1
+        for x in c.members() { sendTo(x, jo(["t": "knock", "num": p.number])) }
+        sendTo(p, jo(["t": "knocked"]))
+        logEvent("bate în furcă " + label(p))
+        fireRules("knock", p, 0)
+        broadcastPeers()
+    }
+
+    private func billJson(_ q: Peer) -> JSONObject {
+        var total = 0
+        let arr: [Any] = q.recs.map { r in
+            if r.kind == "out" || r.kind == "in" { total += r.secs }
+            return jo(["n": r.num, "name": r.name, "s": r.secs, "k": r.kind])
+        }
+        return jo(["t": "bill", "items": arr, "total": total, "nl": q.nListen, "nk": q.nKnock, "ny": q.nYield, "number": q.number, "show": showNo])
+    }
 
     private func reset(_ x: Peer) {
         x.callId = 0; x.listening = false; x.talking = false; x.silent = false; x.offhook = false
@@ -933,6 +1098,12 @@ public final class Hub {
         sendTo(p, jo(["t": "listening"]))
         logEvent((silent ? "monitor " : "ascultă ") + label(p) + " @ " + label(c.a) + "↔" + label(c.b))
         if clickOnJoin && !silent { for x in c.members() { sendTo(x, jo(["t": "click"])) } }
+        if silent && trace > 0 { for x in c.members() { sendTo(x, jo(["t": "click", "vol": trace])) } }
+        if !silent {
+            p.nListen += 1
+            p.listenAt = nowMs()
+            fireRules("listen", p, 0)
+        }
     }
 
     /// Lifting the receiver: dial tone, busy, or - on a party line - listening in on the neighbour's call.
@@ -967,6 +1138,11 @@ public final class Hub {
         let tp = partnerOf(tt)
         if tt.callId != 0 || tt.offhook || (tp != nil && (tp!.callId != 0 || tp!.offhook)) {
             sendTo(p, jo(["t": "busy"]))
+            return
+        }
+        if congest > 0 && !isStaff(p) && Int.random(in: 0..<100) < congest {
+            sendTo(p, jo(["t": "congest"]))
+            logEvent("circuite ocupate pentru " + label(p))
             return
         }
         callSeq += 1
@@ -1062,7 +1238,10 @@ public final class Hub {
 
     private func answer(_ p: Peer) {
         if let c = calls[p.callId] {
-            if c.b === p && !c.connected { connect(c, "") }
+            if c.blind && !c.connected {
+                if p === c.a { c.ansA = true } else if p === c.b { c.ansB = true }
+                if c.ansA && c.ansB { connect(c, "") } else { p.offhook = true; sendTo(p, jo(["t": "ringback"])) }
+            } else if c.b === p && !c.connected { connect(c, "") }
             return
         }
         if p.offhook { return }
@@ -1089,6 +1268,14 @@ public final class Hub {
         }
         if !c.connected, let pb = pb { sendTo(pb, jo(["t": "stopring"])) }
         let dur = c.connected ? (nowMs() - c.tConn) / 1000 : 0
+        if c.connected {
+            c.a.rec(c.b.number, c.b.name, Int(dur), c.blind ? "in" : "out")
+            c.b.rec(c.a.number, c.a.name, Int(dur), "in")
+            for l in c.listeners where !l.silent { l.rec(c.a.number, c.a.name, Int((nowMs() - l.listenAt) / 1000), "listen") }
+        } else if !c.blind {
+            c.a.rec(c.b.number, c.b.name, 0, "noans")
+            c.b.rec(c.a.number, c.a.name, 0, "missed")
+        }
         logEvent("încheiat " + label(c.a) + " ↔ " + label(c.b) + " [" + why + (c.connected ? ", \(dur)s" : "") + "]")
     }
 
@@ -1097,6 +1284,7 @@ public final class Hub {
         if p.listening {
             c.listeners.removeAll { $0 === p }
             let wasSilent = p.silent
+            if !wasSilent { p.rec(c.a.number, c.a.name, Int((nowMs() - p.listenAt) / 1000), "listen") }
             reset(p)
             sendTo(p, jo(["t": "ended", "why": "left"]))
             if clickOnJoin && !wasSilent { for x in c.members() { sendTo(x, jo(["t": "click"])) } }

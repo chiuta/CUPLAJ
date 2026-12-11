@@ -570,6 +570,16 @@ class HubTest {
     }
 
     @Test
+    fun epoci() {
+        assertEquals(0L, runEra().toLong())
+    }
+
+    @Test
+    fun linie() {
+        assertEquals(0L, runLine().toLong())
+    }
+
+    @Test
     fun v17() {
         assertEquals(0L, runV17().toLong())
     }
@@ -1387,5 +1397,132 @@ fun runEra(): Int {
     ck("firstEra sweep", Era.firstEra("2025,2080;2000") == 2025)
     ck("firstEra bad", Era.firstEra("x") == null && Era.firstEra("5") == null)
     println(if (fails == 0) "ERA OK" else "$fails ESECURI ERA")
+    return fails
+}
+
+/** 1.11: starea liniei, vecinul de cuplaj, urma ascultării, greșeală de număr, factură, mesaj în sticlă. */
+fun runLine(): Int {
+    fails = 0
+    val port = TP + 37
+    var saved = ""
+    val hub = Hub("L", "1234", "", port, null, false)
+    hub.onPersist = { saved = it }
+    hub.start(); Thread.sleep(400)
+    val r = C("lr", "Regie", "regie", room = "", port = port)
+    val a = C("la", "Ana", "spectator", room = "", port = port)
+    val b = C("lb", "Bob", "spectator", room = "", port = port)
+    val c = C("lc", "Cora", "spectator", room = "", port = port)
+    val d = C("ld", "Dan", "spectator", room = "", port = port)
+    // ---- circuite ocupate
+    r.send("t" to "lineopt", "congest" to 100)
+    Thread.sleep(150)
+    a.send("t" to "dial", "number" to b.number)
+    check("circuite ocupate: spectatorul primește congest, nu sună nimeni", a.next("congest") != null && b.next("ring", 300) == null)
+    a.send("t" to "hangup")
+    r.send("t" to "dial", "number" to b.number)
+    check("circuite ocupate: echipa trece", b.next("ring") != null)
+    r.send("t" to "hangup"); b.next("stopring", 300)
+    r.send("t" to "lineopt", "congest" to 0, "trace" to 2)
+    r.send("t" to "lineopt", "congest" to 900, "trace" to -4)
+    check("lineopt: valorile se limitează (0–100, 0–3) și se salvează", Thread.sleep(200).let { saved.contains("\"congest\":100") && saved.contains("\"trace\":0") })
+    r.send("t" to "lineopt", "congest" to 0, "trace" to 2)
+    a.send("t" to "lineopt", "congest" to 100)
+    Thread.sleep(150)
+    // ---- zgomot pe linie
+    r.send("t" to "noise", "to" to "num:" + a.number, "level" to 9)
+    check("zgomot: doar ținta primește lineq, nivel limitat la 3", a.next("lineq")?.getInt("level") == 3 && b.next("lineq", 300) == null)
+    // ---- apel, urmă de ascultare, tăiere
+    a.drain(); b.drain()
+    a.send("t" to "dial", "number" to b.number)
+    check("spectatorul nu poate schimba lineopt (apelul trece)", b.next("ring") != null)
+    b.send("t" to "answer"); a.next("connected"); b.next("connected")
+    r.send("t" to "monitor", "number" to a.number)
+    check("urmă de ascultare: clic cu vol=2 la amândoi", a.next("click")?.optInt("vol") == 2 && b.next("click")?.optInt("vol") == 2)
+    r.send("t" to "hangup"); Thread.sleep(1100)
+    a.send("t" to "cut", "number" to b.number)
+    check("spectatorul nu poate tăia o convorbire", a.next("ended", 300) == null)
+    r.send("t" to "cut", "number" to b.number)
+    check("regia taie: ended(dropped) la amândoi", a.next("ended")?.getString("why") == "dropped" && b.next("ended")?.getString("why") == "dropped")
+    // ---- vecinul de cuplaj
+    r.send("t" to "rules", "list" to Rules.toJson(Rules.parse("knock > self | text | Ai bătut\nlisten > self | text | Te-am prins")))
+    r.next("rulesok")
+    r.send("t" to "couple", "a" to a.id, "b" to c.id)
+    a.next("line"); c.next("line")
+    c.send("t" to "knock")
+    check("bătaie în furcă fără convorbire: ignorată", c.next("knocked", 300) == null)
+    a.send("t" to "dial", "number" to b.number); b.next("ring"); b.send("t" to "answer"); a.next("connected"); b.next("connected")
+    c.send("t" to "offhook")
+    check("vecinul ascultă; regula listen ajunge la regie", c.next("listening") != null && c.next("cue")?.getString("text") == "Te-am prins")
+    a.drain(); b.drain()
+    c.send("t" to "knock")
+    check("bate în furcă: cei din convorbire primesc knock cu numărul", a.next("knock")?.getString("num") == c.number && b.next("knock") != null && c.next("knocked") != null)
+    check("regula knock > self", c.next("cue")?.getString("text") == "Ai bătut")
+    c.send("t" to "knock")
+    check("bătăi limitate la una la 3 s", a.next("knock", 400) == null)
+    b.send("t" to "yield")
+    check("cine nu are vecin de linie nu poate ceda", b.next("ended", 300) == null)
+    c.send("t" to "hangup"); c.next("ended")
+    a.send("t" to "yield")
+    check("cedează linia: convorbirea se încheie, vecinul primește freed", a.next("ended") != null && c.next("freed") != null && b.next("ended") != null)
+    r.drain(); r.send("t" to "peers")
+    val pl = r.next("peers")!!.getJSONArray("list")
+    fun pj(id: String): JSONObject { for (i in 0 until pl.length()) if (pl.getJSONObject(i).getString("id") == id) return pl.getJSONObject(i); return JSONObject() }
+    check("reputația de vecin: ascultări, bătăi, cedări", pj("lc").optInt("nl") == 1 && pj("lc").optInt("nk") == 1 && pj("la").optInt("ny") == 1 && pj("la").optInt("noise") == 3)
+    r.send("t" to "uncouple", "id" to a.id); Thread.sleep(150)
+    // ---- greșeală de număr
+    a.drain(); b.drain(); c.drain(); d.drain(); r.drain()
+    a.send("t" to "wrong", "a" to c.number, "b" to d.number)
+    check("spectatorul nu poate provoca greșeli de număr", c.next("ring", 300) == null)
+    r.send("t" to "wrong", "a" to c.number, "b" to d.number)
+    val rc = c.next("ring"); val rd = d.next("ring")
+    check("greșeală de număr: sună la amândoi, blind, fiecare vede numărul celuilalt", rc?.optBoolean("blind") == true && rc.getString("num") == d.number && rd?.getString("num") == c.number && r.next("wrongres")?.getBoolean("ok") == true)
+    c.send("t" to "answer")
+    check("primul care răspunde aude ton de apel, fără conectare", c.next("ringback") != null && d.next("connected", 300) == null)
+    d.send("t" to "answer")
+    check("al doilea răspunde: conectați", c.next("connected")?.getString("peer") == d.number && d.next("connected")?.getString("peer") == c.number)
+    c.audio(0); check("audio trece în convorbirea oarbă", d.gotAudio())
+    r.send("t" to "wrong", "a" to c.number, "b" to a.number)
+    check("greșeală de număr refuzată când unul e ocupat", r.next("wrongres")?.getBoolean("ok") == false)
+    Thread.sleep(1100)
+    d.send("t" to "hangup"); c.next("ended"); d.next("ended")
+    r.send("t" to "wrong", "mode" to "rand")
+    check("mod aleator: găsește doi spectatori liberi", r.next("wrongres")?.getBoolean("ok") == true)
+    Thread.sleep(200)
+    for (x in listOf(a, b, c, d)) x.send("t" to "hangup")
+    Thread.sleep(300)
+    r.send("t" to "wrong", "mode" to "zone")
+    check("mod zonă: fără zone nu leagă pe nimeni", r.next("wrongres")?.getBoolean("ok") == false)
+    // ---- factura
+    for (x in listOf(a, b, c, d)) x.drain()
+    a.send("t" to "bill")
+    check("spectatorul nu poate cere facturile", a.next("bill", 300) == null)
+    r.send("t" to "bill")
+    val ba = a.next("bill")!!; val bc = c.next("bill")!!
+    val kinds = (0 until ba.getJSONArray("items").length()).map { ba.getJSONArray("items").getJSONObject(it).getString("k") }
+    check("factura Anei: apeluri date, fără regie; numărul ei", kinds.count { it == "out" } == 2 && ba.getString("number") == a.number && ba.optInt("ny") == 1)
+    val kc = (0 until bc.getJSONArray("items").length()).map { bc.getJSONArray("items").getJSONObject(it).getString("k") }
+    check("factura Corei: o ascultare și o convorbire primită", kc.contains("listen") && kc.contains("in") && bc.optInt("nl") == 1 && bc.optInt("total") >= 1)
+    check("regia află câte facturi au plecat", r.next("billres")?.getInt("n") == 4)
+    // ---- mesaj în sticlă
+    a.send("t" to "bottle", "text" to "Salut, public de mâine!\u0001")
+    check("mesaj în sticlă primit", a.next("bottleres")?.getBoolean("ok") == true)
+    a.send("t" to "bottle", "text" to "al doilea")
+    check("un singur mesaj de spectator pe reprezentație", a.next("bottleres")?.getBoolean("ok") == false)
+    r.send("t" to "bottle", "text" to "regia")
+    check("doar spectatorii lasă mesaje", r.next("bottleres")?.getBoolean("ok") == false)
+    r.send("t" to "bottles", "op" to "release")
+    check("în aceeași reprezentație nu se livrează nimic", b.next("bottle", 300) == null && r.next("bottlesres")?.getInt("old") == 0)
+    r.send("t" to "bottles", "op" to "seal")
+    check("sigilare: reprezentația 2, un mesaj vechi", r.next("bottlesres")?.let { it.getInt("show") == 2 && it.getInt("old") == 1 } == true)
+    hub.stop(); Thread.sleep(300)
+    val hub2 = Hub("L", "1234", "", port, saved, false); hub2.start(); Thread.sleep(400)
+    val r2 = C("lr", "Regie", "regie", room = "", port = port, tok = r.tok)
+    val e = C("le", "Eva", "spectator", room = "", port = port)
+    r2.send("t" to "bottles", "op" to "release")
+    check("după repornire, publicul nou primește mesajul de ieri (curățat)", e.next("bottle")?.let { it.getString("text") == "Salut, public de mâine!" && it.getInt("show") == 1 } == true)
+    r2.send("t" to "bottles", "op" to "clear")
+    check("golire", r2.nextOf(setOf("bottlesres"), 1500)?.let { r2.next("bottlesres")?.getInt("n") ?: it.getInt("n") } == 0)
+    hub2.stop()
+    println(if (fails == 0) "LINIE OK" else "LINIE ESECURI: $fails")
     return fails
 }

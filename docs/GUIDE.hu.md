@@ -2,7 +2,7 @@
 
 [English](GUIDE.md) · [Română](GUIDE.ro.md) · [Français](GUIDE.fr.md) · [Italiano](GUIDE.it.md) · [Español](GUIDE.es.md) · [Português](GUIDE.pt.md) · [Deutsch](GUIDE.de.md) · **Magyar**
 
-_Verzió: 1.10.0 · Utolsó frissítés: 2026-11-26_
+_Verzió: 1.11.0 · Utolsó frissítés: 2026-12-11_
 
 ## 1. Az előadás előtt
 

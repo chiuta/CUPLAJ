@@ -98,6 +98,16 @@ f16:S('control · integration','1.6',R('🔉','PA priority (ducking)','on','talk
 f17:S('smart show','zones & rules',R('📍','Zone 1 · Cellar','5 phones')+R('📍','Zone 3 · Attic','2 phones','talk')+C('<b>Rule</b><br>when someone enters <b>zone 3</b> → send them <b>Whisper “It is here.”</b>')+R('🧠','Smart script','branching')),
 f18:S('stage tools','Art‑Net · MIDI',`<div style="display:flex;gap:10px;justify-content:space-around;margin:10px 0">${[80,40,100,15,60,90].map(v=>`<div style="width:34px;height:150px;background:#2b2f36;border-radius:8px;position:relative"><div style="position:absolute;bottom:0;width:100%;height:${v}%;background:var(--acc);border-radius:8px"></div></div>`).join('')}</div>`+C('<b>DMX universe 1</b>  ch. 1–6')+R('🎹','MIDI note on','C4')+R('🤫','Whispering game','4 phones')),
 f19:S('CUPLAJ for iPhone','Swift',`<div class="ctl" style="text-align:center;margin-top:20px"><div class="big2">📱 ＋ 📱</div><b>Android ＋ iPhone</b><br><span style="color:var(--dim);font:12px sans-serif">same protocol, one show</span></div>`+R('🍎','iPhone 15','client','talk')+R('🤖','Pixel 8','control')+R('🍎','iPad','control')),
+f20:S('line tools','1.11',`<div class="ctl" style="margin-top:8px;font:13px/1.6 ui-monospace,monospace;white-space:pre">TELEPHONE BILL · 1985
+Subscriber 211 001 · performance 2
+────────────
+→ 211 003  1:42
+← 211 007  0:35
+👂 211 002  0:20
+✕ 211 004
+────────────
+Total talk time: 2:17
+Listened in: 1 · knocked: 1 · gave up: 1</div>`+R('☎','211 002','knocks ✊','talk')+R('〰','line noise 2','all circuits busy 30 %')),
 e0:S('1985','rotary',dial()+`<div class="ctl" style="text-align:center">Pulses are audible · two long rings</div>`),
 e1:S('1995','keypad',`<div class="ctl" style="text-align:center;font:26px monospace">0 7 4 1 ▮</div>`+keys()+`<div class="nonet" style="margin-top:12px">DTMF tones · notebook of numbers</div>`),
 e2:S('2003','mobile',R('👤','Mama','mobile','talk')+R('👤','Doctor Ion','mobile')+R('👤','Unknown','+40…','busy')+C('✉ SMS <span style="color:var(--dim)">0 / 160</span>')+C('<b>Caller ID</b> shown on every ring'))

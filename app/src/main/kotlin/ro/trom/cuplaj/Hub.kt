@@ -42,6 +42,16 @@ class Peer(val id: String) {
     var nCalls = 0
     var nZones = 0
     var fx = ""            // efect de voce atribuit de regie
+    var noise = 0          // zgomot pe linie pus de regie (0–3)
+    var nListen = 0        // de câte ori a ascultat pe linia vecinului
+    var nKnock = 0         // de câte ori a bătut în furcă
+    var nYield = 0         // de câte ori a cedat linia
+    var listenAt = 0L
+    var knockAt = 0L
+    val recs = ArrayList<CallRec>() // convorbirile, pentru factura de la final
+    fun rec(num: String, name: String, secs: Int, kind: String) {
+        if (recs.size < 60) recs.add(CallRec(num, name, secs, kind))
+    }
     var p2p = false        // clientul știe P2P direct
     var local = false      // telefonul Regiei însuși (conexiune loopback)
     var udp: java.net.InetSocketAddress? = null  // adresa UDP văzută de hub (după NAT)
@@ -65,7 +75,13 @@ class Peer(val id: String) {
     }
 }
 
+/** O linie din factura telefonică: kind = out, in, missed, noans, listen. */
+class CallRec(val num: String, val name: String, val secs: Int, val kind: String)
+
 class Call(val id: Int, var a: Peer, var b: Peer) {
+    var blind = false     // „greșeală de număr”: sună la amândoi, se leagă când au răspuns amândoi
+    var ansA = false
+    var ansB = false
     var connected = false
     val t0 = System.currentTimeMillis()
     var tConn = 0L
@@ -105,6 +121,11 @@ class Hub(
     private var allowListen = true
     private var clickOnJoin = true
     private var peerMsg = true
+    private var congest = 0   // % din apelurile spectatorilor care primesc „toate circuitele sunt ocupate”
+    private var trace = 0     // 0 = ascultarea regiei nu lasă urme; 1–3 = clic tot mai clar
+    private var showNo = 1    // numărul reprezentației (pentru mesajele în sticlă)
+    private val bottles = ArrayList<Pair<Int, String>>()
+    private val bottled = HashSet<String>()
 
     /** 0 = fără P2P, 1 = doar în aceeași rețea locală, 2 = oriunde (își arată adresele IP între ei). */
     @Volatile
@@ -183,7 +204,9 @@ class Hub(
         }
         return jo(
             "peers" to arr, "nReg" to nReg, "nAct" to nAct, "nSpec" to nSpec, "lineSeq" to lineSeq, "srcSeq" to srcSeq,
-            "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode
+            "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
+            "congest" to congest, "trace" to trace, "showNo" to showNo,
+            "bottles" to JSONArray().also { a -> for (b in bottles) a.put(jo("s" to b.first, "x" to b.second)) }
         ).toString()
     }
 
@@ -197,6 +220,12 @@ class Hub(
         p2pMode = o.optInt("p2p", 1)
         clickOnJoin = o.optBoolean("click", true)
         peerMsg = o.optBoolean("peerMsg", true)
+        congest = o.optInt("congest").coerceIn(0, 100)
+        trace = o.optInt("trace").coerceIn(0, 3)
+        showNo = o.optInt("showNo", 1).coerceIn(1, 100000)
+        o.optJSONArray("bottles")?.let { a ->
+            for (i in 0 until minOf(a.length(), 200)) a.optJSONObject(i)?.let { bottles.add(Pair(it.optInt("s"), clean(it.optString("x"), 200))) }
+        }
         val arr = o.optJSONArray("peers") ?: return
         for (i in 0 until arr.length()) {
             val j = arr.getJSONObject(i)
@@ -651,7 +680,7 @@ class Hub(
         for (r in rules) {
             if (r.on != on) continue
             val ok = when (on) {
-                "solved" -> true
+                "solved", "knock", "listen" -> true
                 "zone", "pollwin" -> r.arg == arg
                 "meter" -> r.meterKind == mk && v >= r.arg
                 else -> false
@@ -711,13 +740,14 @@ class Hub(
                 jo(
                     "id" to q.id, "name" to q.name, "role" to q.role, "number" to q.number, "group" to q.group,
                     "line" to q.line, "slot" to q.slot, "online" to q.online, "muted" to q.muted, "bat" to q.bat,
-                    "zone" to q.zone, "fx" to q.fx,
+                    "zone" to q.zone, "fx" to q.fx, "noise" to q.noise, "nl" to q.nListen, "nk" to q.nKnock, "ny" to q.nYield,
                     "busy" to (q.callId != 0 || q.offhook),
                     "mon" to (q.callId != 0 && calls[q.callId]?.connected == true)
                 )
             )
         }
-        return jo("t" to "peers", "list" to arr, "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode)
+        return jo("t" to "peers", "list" to arr, "listen" to allowListen, "click" to clickOnJoin, "peerMsg" to peerMsg, "p2p" to p2pMode,
+            "congest" to congest, "trace" to trace, "showNo" to showNo, "bottles" to bottles.size)
     }
 
     private fun broadcastPeers() {
@@ -996,10 +1026,138 @@ class Hub(
                 broadcastPeers()
             }
             "peers" -> if (isStaff(p)) sendTo(p, peersJson())
+            "lineopt" -> if (reg) {
+                congest = m.optInt("congest", congest).coerceIn(0, 100)
+                trace = m.optInt("trace", trace).coerceIn(0, 3)
+                logEvent("linie: circuite ocupate $congest %, urmă de ascultare $trace")
+                persist()
+                broadcastPeers()
+            }
+            "noise" -> if (reg) {
+                val lv = m.optInt("level").coerceIn(0, 3)
+                for (q in targets(clean(m.optString("to"), 60), null)) {
+                    q.noise = lv
+                    sendTo(q, jo("t" to "lineq", "level" to lv))
+                }
+                broadcastPeers()
+            }
+            "cut" -> if (reg) {
+                val q = peers.values.firstOrNull { it.number == m.optString("number") }
+                val c = if (q != null) calls[q.callId] else null
+                if (c != null) { endCall(c, null, "dropped"); broadcastPeers() }
+            }
+            "wrong" -> if (reg) {
+                val ok = wrongNumber(m.optString("mode"), m.optString("a"), m.optString("b"))
+                sendTo(p, jo("t" to "wrongres", "ok" to ok))
+                broadcastPeers()
+            }
+            "knock" -> knock(p)
+            "yield" -> {
+                val c = calls[p.callId]
+                val pa = partnerOf(p)
+                if (c != null && c.connected && !p.listening && pa != null) {
+                    p.nYield++
+                    hangup(p)
+                    sendTo(pa, jo("t" to "freed"))
+                    logEvent("cedează linia " + label(p) + " → " + label(pa))
+                    broadcastPeers()
+                }
+            }
+            "bill" -> if (reg) {
+                var n = 0
+                for (q in peers.values) if (q.online && q.role != "regie") { sendTo(q, billJson(q)); n++ }
+                sendTo(p, jo("t" to "billres", "n" to n))
+                logEvent("facturi trimise: $n")
+            }
+            "bottle" -> {
+                val x = clean(m.optString("text"), 200)
+                val ok = x.isNotEmpty() && p.role == "spectator" && bottled.add(p.id) && bottles.size < 200
+                if (ok) { bottles.add(Pair(showNo, x)); persist(); logEvent("mesaj în sticlă de la " + label(p)) }
+                sendTo(p, jo("t" to "bottleres", "ok" to ok))
+            }
+            "bottles" -> if (reg) {
+                when (m.optString("op")) {
+                    "ask" -> for (q in peers.values) if (q.online && q.role == "spectator" && q.id !in bottled) sendTo(q, jo("t" to "bottleask"))
+                    "seal" -> { showNo++; bottled.clear(); persist() }
+                    "clear" -> { bottles.clear(); bottled.clear(); persist() }
+                    "release" -> {
+                        val old = bottles.filter { it.first < showNo }.shuffled(rnd)
+                        val to = peers.values.filter { it.online && it.role == "spectator" }
+                        if (old.isNotEmpty()) for ((i, q) in to.withIndex()) {
+                            val b = old[i % old.size]
+                            sendTo(q, jo("t" to "bottle", "text" to b.second, "show" to b.first))
+                        }
+                        logEvent("mesaje în sticlă livrate: " + (if (old.isEmpty()) 0 else to.size))
+                    }
+                }
+                sendTo(p, jo("t" to "bottlesres", "n" to bottles.size, "old" to bottles.count { it.first < showNo }, "show" to showNo))
+            }
         }
     }
 
     // ------------------------------------------------------------------ telefonie
+
+    private fun idle(q: Peer): Boolean {
+        val pa = partnerOf(q)
+        return q.online && q.callId == 0 && !q.offhook && (pa == null || (pa.callId == 0 && !pa.offhook))
+    }
+
+    /** „Greșeală de număr”: leagă doi spectatori liberi; sună la amândoi și se conectează când au răspuns amândoi. */
+    private fun wrongNumber(mode: String, na: String, nb: String): Boolean {
+        var a: Peer? = null
+        var b: Peer? = null
+        if (na.isNotEmpty() && nb.isNotEmpty()) {
+            a = peers.values.firstOrNull { it.number == na }
+            b = peers.values.firstOrNull { it.number == nb }
+        } else {
+            val free = peers.values.filter { it.role == "spectator" && idle(it) }.shuffled(rnd)
+            loop@ for (x in free) for (y in free) {
+                if (x === y || partnerOf(x) === y) continue
+                val ok = when (mode) {
+                    "zone" -> x.zone != 0 && x.zone == y.zone
+                    "far" -> x.zone != y.zone
+                    else -> true
+                }
+                if (ok) { a = x; b = y; break@loop }
+            }
+        }
+        if (a == null || b == null || a === b || !idle(a) || !idle(b) || partnerOf(a) === b) return false
+        callSeq++
+        val c = Call(callSeq, a, b)
+        c.blind = true
+        calls[c.id] = c
+        a.callId = c.id
+        b.callId = c.id
+        sendTo(a, jo("t" to "ring", "num" to b.number, "name" to "", "pat" to a.slot, "who" to a.number, "blind" to true))
+        sendTo(b, jo("t" to "ring", "num" to a.number, "name" to "", "pat" to b.slot, "who" to b.number, "blind" to true))
+        logEvent("greșeală de număr: " + label(a) + " ↔ " + label(b))
+        return true
+    }
+
+    /** Vecinul de pe linia cuplată bate în furcă: cei din convorbire aud și văd că li se cere linia. */
+    private fun knock(p: Peer) {
+        val pa = partnerOf(p) ?: return
+        val c = calls[pa.callId] ?: return
+        val now = System.currentTimeMillis()
+        if (!c.connected || pa.listening || (p.callId != 0 && !p.listening) || now - p.knockAt < 3000) return
+        p.knockAt = now
+        p.nKnock++
+        for (x in c.members()) sendTo(x, jo("t" to "knock", "num" to p.number))
+        sendTo(p, jo("t" to "knocked"))
+        logEvent("bate în furcă " + label(p))
+        fireRules("knock", p, 0)
+        broadcastPeers()
+    }
+
+    private fun billJson(q: Peer): JSONObject {
+        val arr = JSONArray()
+        var total = 0
+        for (r in q.recs) {
+            arr.put(jo("n" to r.num, "name" to r.name, "s" to r.secs, "k" to r.kind))
+            if (r.kind == "out" || r.kind == "in") total += r.secs
+        }
+        return jo("t" to "bill", "items" to arr, "total" to total, "nl" to q.nListen, "nk" to q.nKnock, "ny" to q.nYield, "number" to q.number, "show" to showNo)
+    }
 
     private fun reset(x: Peer) {
         x.callId = 0
@@ -1020,6 +1178,12 @@ class Hub(
         sendTo(p, jo("t" to "listening"))
         logEvent((if (silent) "monitor " else "ascultă ") + label(p) + " @ " + label(c.a) + "↔" + label(c.b))
         if (clickOnJoin && !silent) for (x in c.members()) sendTo(x, jo("t" to "click"))
+        if (silent && trace > 0) for (x in c.members()) sendTo(x, jo("t" to "click", "vol" to trace))
+        if (!silent) {
+            p.nListen++
+            p.listenAt = System.currentTimeMillis()
+            fireRules("listen", p, 0)
+        }
     }
 
     /** Ridicarea receptorului: ton de apel, ocupat, sau — pe linie cuplată — ascultarea convorbirii vecinului. */
@@ -1058,6 +1222,11 @@ class Hub(
         val tp = partnerOf(t)
         if (t.callId != 0 || t.offhook || (tp != null && (tp.callId != 0 || tp.offhook))) {
             sendTo(p, jo("t" to "busy"))
+            return
+        }
+        if (congest > 0 && !isStaff(p) && rnd.nextInt(100) < congest) {
+            sendTo(p, jo("t" to "congest"))
+            logEvent("circuite ocupate pentru " + label(p))
             return
         }
         callSeq++
@@ -1190,7 +1359,10 @@ class Hub(
     private fun answer(p: Peer) {
         val c = calls[p.callId]
         if (c != null) {
-            if (c.b === p && !c.connected) connect(c, "")
+            if (c.blind && !c.connected) {
+                if (p === c.a) c.ansA = true else if (p === c.b) c.ansB = true
+                if (c.ansA && c.ansB) connect(c, "") else { p.offhook = true; sendTo(p, jo("t" to "ringback")) }
+            } else if (c.b === p && !c.connected) connect(c, "")
             return
         }
         if (p.offhook) return
@@ -1220,6 +1392,14 @@ class Hub(
         }
         if (!c.connected && pb != null) sendTo(pb, jo("t" to "stopring"))
         val dur = if (c.connected) (System.currentTimeMillis() - c.tConn) / 1000 else 0
+        if (c.connected) {
+            c.a.rec(c.b.number, c.b.name, dur.toInt(), if (c.blind) "in" else "out")
+            c.b.rec(c.a.number, c.a.name, dur.toInt(), "in")
+            for (l in c.listeners) if (!l.silent) l.rec(c.a.number, c.a.name, ((System.currentTimeMillis() - l.listenAt) / 1000).toInt(), "listen")
+        } else if (!c.blind) {
+            c.a.rec(c.b.number, c.b.name, 0, "noans")
+            c.b.rec(c.a.number, c.a.name, 0, "missed")
+        }
         logEvent("încheiat " + label(c.a) + " ↔ " + label(c.b) + " [" + why + (if (c.connected) ", ${dur}s" else "") + "]")
     }
 
@@ -1232,6 +1412,7 @@ class Hub(
         if (p.listening) {
             c.listeners.remove(p)
             val wasSilent = p.silent
+            if (!wasSilent) p.rec(c.a.number, c.a.name, ((System.currentTimeMillis() - p.listenAt) / 1000).toInt(), "listen")
             reset(p)
             sendTo(p, jo("t" to "ended", "why" to "left"))
             if (clickOnJoin && !wasSilent) for (x in c.members()) sendTo(x, jo("t" to "click"))

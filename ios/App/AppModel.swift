@@ -9,6 +9,7 @@ struct Msg: Identifiable { let id = UUID(); let from: String, num: String, text:
 struct PeerInfo: Identifiable {
     var id: String; var name: String; var role: String; var number: String; var group: String
     var line: Int; var slot: Int; var online: Bool; var busy: Bool; var mon: Bool; var muted: Bool; var bat: Int; var zone: Int; var fx: String
+    var noise = 0; var nl = 0; var nk = 0; var ny = 0
 }
 
 struct Step: Identifiable, Equatable {
@@ -78,6 +79,14 @@ final class AppModel: ObservableObject {
     @Published var chainCur: JSONObject?
     @Published var chainSummary = ""
     @Published var reportMd = ""
+    @Published var congested = false
+    @Published var knockFrom = ""
+    @Published var billText = ""
+    @Published var bottleAsk = false
+    @Published var optCongest = 0
+    @Published var optTrace = 0
+    var lineNoise = 0
+    private var crackleWork: DispatchWorkItem?
     @Published var contacts = [(String, String)]()
     @Published var p2pOn = false
     @Published var airRxLight = false
@@ -352,8 +361,10 @@ final class AppModel: ObservableObject {
             peers = (m.optArray("list") ?? []).compactMap { $0 as? JSONObject }.map {
                 PeerInfo(id: $0.optString("id"), name: $0.optString("name"), role: $0.optString("role"), number: $0.optString("number"), group: $0.optString("group"),
                          line: $0.optInt("line"), slot: $0.optInt("slot"), online: $0.optBool("online"), busy: $0.optBool("busy"), mon: $0.optBool("mon"),
-                         muted: $0.optBool("muted"), bat: $0.optInt("bat", -1), zone: $0.optInt("zone"), fx: $0.optString("fx"))
+                         muted: $0.optBool("muted"), bat: $0.optInt("bat", -1), zone: $0.optInt("zone"), fx: $0.optString("fx"),
+                         noise: $0.optInt("noise"), nl: $0.optInt("nl"), nk: $0.optInt("nk"), ny: $0.optInt("ny"))
             }
+            optCongest = m.optInt("congest"); optTrace = m.optInt("trace")
             optListen = m.optBool("listen", true); optClick = m.optBool("click", true); optPeerMsg = m.optBool("peerMsg", true); optP2p = m.optInt("p2p", 1)
         case "log":
             log.append(m.optString("line")); if log.count > 500 { log.removeFirst() }
@@ -413,6 +424,25 @@ final class AppModel: ObservableObject {
         case "dialtone": if dialed.isEmpty { enter("dialtone") }
         case "ringback": enter("ringback")
         case "busy": enter("busy")
+        case "congest": enter("busy"); congested = true
+        case "lineq":
+            lineNoise = min(max(m.optInt("level"), 0), 3)
+            crackleWork?.cancel()
+            if lineNoise > 0 { crackle() }
+        case "knock":
+            knockFrom = m.optString("num")
+            audio.playout.effect(Fx.click(0.6))
+            _ = after(0.18) { [weak self] in self?.audio.playout.effect(Fx.click(0.6)) }
+            haptics.buzz(ms: 120)
+        case "knocked": showToast(L.t("knock_sent"))
+        case "freed": haptics.buzz(ms: 200); showToast(L.t("line_freed"))
+        case "bill": billText = makeBill(m)
+        case "bottle": bigText = L.t("bottle_from", m.optInt("show")) + "\n\n" + cleanText(m.optString("text"), 200)
+        case "bottleask": bottleAsk = true
+        case "bottleres": showToast(L.t(m.optBool("ok") ? "bottle_ok" : "bottle_no"))
+        case "wrongres": showToast(L.t(m.optBool("ok") ? "wrong_ok" : "wrong_no"))
+        case "billres": showToast(L.t("bill_sent_n", m.optInt("n")))
+        case "bottlesres": showToast(L.t("bottles_state", m.optInt("n"), m.optInt("old"), m.optInt("show")))
         case "unknown": enter("unknown")
         case "listening": intervening = false; enter("listening")
         case "ring":
@@ -430,8 +460,10 @@ final class AppModel: ObservableObject {
             audio.playout.clearVoice()
             dialed = ""; intervening = false
             let why = m.optString("why")
+            knockFrom = ""
+            if why == "dropped" { showToast(L.t("call_dropped")) }
             enter((why == "rejected" || why == "noanswer") && ph == "ringback" ? "busy" : "idle")
-        case "click": audio.playout.effect(Fx.click(0.35))
+        case "click": audio.playout.effect(Fx.click(clickAmp(m.optInt("vol"))))
         default: break
         }
     }
@@ -558,8 +590,49 @@ final class AppModel: ObservableObject {
 
     func fmtNum(_ n: String) -> String { n }
 
+    /// Crackle on the line while the control phone keeps noise on (only during a call).
+    private func crackle() {
+        crackleWork = after(0.22) { [weak self] in
+            guard let self = self, self.lineNoise > 0, self.net != nil else { return }
+            if (self.ph == "talking" || self.ph == "listening") && Double.random(in: 0..<1) < 0.25 * Double(self.lineNoise) {
+                self.audio.playout.effect(Fx.click(0.08 + 0.1 * Double(self.lineNoise) * Double.random(in: 0..<1)))
+            }
+            self.crackle()
+        }
+    }
+
+    func knock() { send(jo(["t": "knock"])) }
+    func yieldLine() { send(jo(["t": "yield"])) }
+    func sendBottle(_ text: String) { send(jo(["t": "bottle", "text": String(text.prefix(200))])) }
+
+    /// The end-of-show telephone bill as plain text.
+    private func makeBill(_ m: JSONObject) -> String {
+        func dur(_ s: Int) -> String { "\(s / 60):" + String(format: "%02d", s % 60) }
+        var out = L.t("bill_title") + " · \(era)\n" + L.t("bill_sub", fmtNum(m.optString("number")), m.optInt("show")) + "\n────────────\n"
+        let items = (m.optArray("items") ?? []).compactMap { $0 as? JSONObject }
+        if items.isEmpty { out += L.t("bill_none") + "\n" }
+        for o in items {
+            let sign: String
+            switch o.optString("k") {
+            case "out": sign = "→"
+            case "in": sign = "←"
+            case "listen": sign = "👂"
+            case "missed": sign = "✕"
+            default: sign = "…"
+            }
+            let nm = cleanText(o.optString("name"), 24)
+            out += sign + " " + fmtNum(o.optString("n")) + (nm.isEmpty || Era.kind(era) == Era.rotary ? "" : " " + nm)
+            if o.optInt("s") > 0 { out += "  " + dur(o.optInt("s")) }
+            out += "\n"
+        }
+        out += "────────────\n" + L.t("bill_total", dur(m.optInt("total"))) + "\n" + L.t("bill_rep", m.optInt("nl"), m.optInt("nk"), m.optInt("ny"))
+        return out
+    }
+
     func enter(_ s: String) {
         ph = s
+        if s != "busy" { congested = false }
+        if s == "idle" { knockFrom = "" }
         switch s {
         case "dialtone": audio.playout.setTone(Tones.dial)
         case "ringback": audio.playout.setTone(Tones.ringback)

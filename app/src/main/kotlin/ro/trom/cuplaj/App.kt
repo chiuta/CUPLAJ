@@ -30,7 +30,8 @@ class Msg(val from: String, val num: String, val text: String, val mine: Boolean
 class PeerInfo(
     val id: String, val name: String, val role: String, val number: String, val group: String,
     val line: Int, val slot: Int, val online: Boolean, val busy: Boolean, val mon: Boolean,
-    val muted: Boolean, val bat: Int, val zone: Int = 0, val fx: String = ""
+    val muted: Boolean, val bat: Int, val zone: Int = 0, val fx: String = "",
+    val noise: Int = 0, val nl: Int = 0, val nk: Int = 0, val ny: Int = 0
 )
 
 class Found(val name: String, val host: String, val locked: Boolean, val keyed: Boolean = false, val via: String = "lan")
@@ -114,6 +115,12 @@ object App {
     var peerNumber = ""
     var peerName = ""
     var forNum = ""
+    var congested = false
+    var knockFrom = ""
+    var lineNoise = 0
+    var bill: JSONObject? = null
+    var optCongest = 0
+    var optTrace = 0
     var intervening = false
     var ringNum = ""
     var ringName = ""
@@ -638,6 +645,8 @@ object App {
             }
             "denied" -> {
                 val why = m.optString("why")
+                knockFrom = ""
+                if (why == "dropped") notify("toast:" + L.t("call_dropped"))
                 val key = "denied_$why"
                 status = if (L.t(key) == key) L.t("denied_other") else L.t(key)
                 net?.stop()
@@ -660,7 +669,8 @@ object App {
                             PeerInfo(
                                 o.optString("id"), o.optString("name"), o.optString("role"), o.optString("number"),
                                 o.optString("group"), o.optInt("line"), o.optInt("slot"), o.optBoolean("online"),
-                                o.optBoolean("busy"), o.optBoolean("mon"), o.optBoolean("muted"), o.optInt("bat", -1), o.optInt("zone"), o.optString("fx")
+                                o.optBoolean("busy"), o.optBoolean("mon"), o.optBoolean("muted"), o.optInt("bat", -1), o.optInt("zone"), o.optString("fx"),
+                                o.optInt("noise"), o.optInt("nl"), o.optInt("nk"), o.optInt("ny")
                             )
                         )
                     }
@@ -670,6 +680,8 @@ object App {
                 optClick = m.optBoolean("click", true)
                 optPeerMsg = m.optBoolean("peerMsg", true)
                 optP2p = m.optInt("p2p", 1)
+                optCongest = m.optInt("congest")
+                optTrace = m.optInt("trace")
                 notify("peers")
             }
             "log" -> {
@@ -754,6 +766,23 @@ object App {
             "dialtone" -> if (dialed.isEmpty()) enter("dialtone")
             "ringback" -> enter("ringback")
             "busy" -> enter("busy")
+            "congest" -> { enter("busy"); congested = true; notify("phone") }
+            "lineq" -> { lineNoise = m.optInt("level").coerceIn(0, 3); ui.removeCallbacks(crackle); if (lineNoise > 0) ui.postDelayed(crackle, 400) }
+            "knock" -> {
+                knockFrom = m.optString("num")
+                playout.effect(Fx.click(0.6)); ui.postDelayed({ playout.effect(Fx.click(0.6)) }, 180)
+                vibratePattern(longArrayOf(0, 80, 120, 80), -1)
+                notify("phone")
+            }
+            "knocked" -> notify("toast:" + L.t("knock_sent"))
+            "freed" -> { vibratePattern(longArrayOf(0, 200), -1); notify("toast:" + L.t("line_freed")) }
+            "bill" -> { bill = m; notify("bill") }
+            "bottle" -> notify("bigtext:" + L.t("bottle_from", m.optInt("show")) + "\n\n" + m.optString("text").filter { it >= ' ' }.take(200))
+            "bottleask" -> notify("bottleask")
+            "bottleres" -> notify("toast:" + L.t(if (m.optBoolean("ok")) "bottle_ok" else "bottle_no"))
+            "wrongres" -> notify("toast:" + L.t(if (m.optBoolean("ok")) "wrong_ok" else "wrong_no"))
+            "billres" -> notify("toast:" + L.t("bill_sent_n", m.optInt("n")))
+            "bottlesres" -> notify("toast:" + L.t("bottles_state", m.optInt("n"), m.optInt("old"), m.optInt("show")))
             "unknown" -> enter("unknown")
             "listening" -> {
                 intervening = false
@@ -783,7 +812,7 @@ object App {
                 val why = m.optString("why")
                 if ((why == "rejected" || why == "noanswer") && ph == "ringback") enter("busy") else enter("idle")
             }
-            "click" -> playout.effect(Fx.click(0.35))
+            "click" -> playout.effect(Fx.click(clickAmp(m.optInt("vol"))))
         }
     }
 
@@ -1116,8 +1145,45 @@ object App {
 
     private val autoDial = Runnable { if (ph == "dialing") placeCall() }
 
+    /** Pârâituri pe linie cât timp regia ține zgomotul pornit (doar în convorbire). */
+    private val crackle: Runnable = object : Runnable {
+        override fun run() {
+            if (lineNoise <= 0 || net == null) return
+            if ((ph == "talking" || ph == "listening") && Math.random() < 0.25 * lineNoise) playout.effect(Fx.click(0.08 + 0.1 * lineNoise * Math.random()))
+            ui.postDelayed(this, 220)
+        }
+    }
+
+    fun knock() = send(jo("t" to "knock"))
+    fun yieldLine() = send(jo("t" to "yield"))
+    fun sendBottle(text: String) = send(jo("t" to "bottle", "text" to text.take(200)))
+
+    /** Factura telefonică de la final, ca text simplu. */
+    fun billText(): String {
+        val m = bill ?: return ""
+        fun dur(s: Int) = (s / 60).toString() + ":" + String.format("%02d", s % 60)
+        val sb = StringBuilder()
+        sb.append(L.t("bill_title")).append(" · ").append(era).append('\n')
+        sb.append(L.t("bill_sub", fmtNum(m.optString("number")), m.optInt("show"))).append("\n────────────\n")
+        val arr = m.optJSONArray("items")
+        if (arr == null || arr.length() == 0) sb.append(L.t("bill_none")).append('\n')
+        else for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val sign = when (o.optString("k")) { "out" -> "→"; "in" -> "←"; "listen" -> "👂"; "missed" -> "✕"; else -> "…" }
+            val nm = o.optString("name").filter { it >= ' ' }.take(24)
+            sb.append(sign).append(' ').append(fmtNum(o.optString("n"))).append(if (nm.isNotEmpty() && Era.kind(era) != Era.ROTARY) " $nm" else "")
+            if (o.optInt("s") > 0) sb.append("  ").append(dur(o.optInt("s")))
+            sb.append('\n')
+        }
+        sb.append("────────────\n").append(L.t("bill_total", dur(m.optInt("total")))).append('\n')
+        sb.append(L.t("bill_rep", m.optInt("nl"), m.optInt("nk"), m.optInt("ny")))
+        return sb.toString()
+    }
+
     fun enter(s: String) {
         ph = s
+        if (s != "busy") congested = false
+        if (s == "idle") knockFrom = ""
         playout.tone = when (s) {
             "dialtone" -> Tones.DIAL
             "ringback" -> Tones.RINGBACK

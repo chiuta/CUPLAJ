@@ -59,6 +59,8 @@ class PhoneTab(a: MainActivity) : Tab(a) {
     private var recBtn: Button? = null
     private var dial: RotaryDialView? = null
     private var inter: Button? = null
+    private var knockBtn: Button? = null
+    private var yieldBtn: Button? = null
     private var agenda: LinearLayout? = null
     private var shake: ShakeToAnswer? = null
 
@@ -158,6 +160,14 @@ class PhoneTab(a: MainActivity) : Tab(a) {
         ib.visibility = View.GONE
         inter = ib
         col.addView(ib, lpw(h = a.dp(52), top = 8, a = a))
+        val kb = a.btn(L.t("btn_knock"), BTN) { App.knock() }
+        kb.visibility = View.GONE
+        knockBtn = kb
+        col.addView(kb, lpw(h = a.dp(48), top = 8, a = a))
+        val yb = a.btn(L.t("btn_yield"), ACC) { App.yieldLine() }
+        yb.visibility = View.GONE
+        yieldBtn = yb
+        col.addView(yb, lpw(h = a.dp(48), top = 8, a = a))
 
         if (k < Era.SMART) {
             val ag = LinearLayout(a)
@@ -223,11 +233,11 @@ class PhoneTab(a: MainActivity) : Tab(a) {
             "dialing" -> L.t("ph_dialing", dialed)
             "ringback" -> L.t("ph_ringback", dialed)
             "ringing" -> if (era < 1990 || App.ringParty) L.t("ph_ringing_plain") else L.t("ph_ringing", nameOf(App.ringNum))
-            "talking" -> L.t("ph_talking") +
+            "talking" -> (if (App.knockFrom.isNotEmpty()) L.t("ph_knock") + "\n" else "") + L.t("ph_talking") +
                 (if (era >= 1990) "\n" + nameOf(App.peerNumber) else "") +
                 (if (App.forNum.isNotEmpty()) "\n" + L.t("ph_for", fmtNum(App.forNum)) else "")
             "listening" -> L.t("ph_listening")
-            "busy" -> L.t("ph_busy")
+            "busy" -> if (App.congested) L.t("ph_congest") else L.t("ph_busy")
             "unknown" -> L.t("ph_unknown")
             else -> ""
         }
@@ -251,6 +261,8 @@ class PhoneTab(a: MainActivity) : Tab(a) {
             it.visibility = if (ph == "listening") View.VISIBLE else View.GONE
             it.text = if (App.intervening) L.t("btn_inter_off") else L.t("btn_inter")
         }
+        knockBtn?.visibility = if (App.line != 0 && (ph == "listening" || (ph == "busy" && !App.congested))) View.VISIBLE else View.GONE
+        yieldBtn?.visibility = if (ph == "talking" && App.knockFrom.isNotEmpty() && App.line != 0) View.VISIBLE else View.GONE
     }
 
     override fun update(kind: String) {
@@ -522,6 +534,7 @@ class RegieTab(a: MainActivity) : Tab(a) {
             a.btn(L.t("meter_motion_btn"), BTN) { val ts = targetsNow(); if (ts.isEmpty()) a.toast(L.t("sel_one")) else ts.forEach { App.sendMeter("motion", it) } }
         ))
         col.addView(a.btn(L.t("tools18"), BTN) { a.toolsDialog(targetsNow(), sel.toList()) })
+        col.addView(a.btn(L.t("line_tools"), BTN) { a.lineDialog(targetsNow(), sel.toList()) })
         col.addView(a.btn(L.t("fx_btn"), BTN) {
             if (sel.isEmpty()) { a.toast(L.t("sel_one")); return@btn }
             val names = (listOf("") + VoiceFx.KINDS)
@@ -666,7 +679,8 @@ class RegieTab(a: MainActivity) : Tab(a) {
             val st = (if (p.online) "● " else "○ ") + (if (p.busy) "☎ " else "") + (if (p.muted) "🔇 " else "")
             val bat = if (p.bat in 0..100) "  " + p.bat + "%" + (if (p.bat < 20) " ⚠" else "") else ""
             val grp = if (p.group.isNotEmpty()) "  [" + p.group + "]" else ""
-            val zf = (if (p.zone > 0) "  📍" + p.zone else "") + (if (p.fx.isNotEmpty()) "  🎙" + L.t("fx_" + p.fx) else "")
+            val zf = (if (p.zone > 0) "  📍" + p.zone else "") + (if (p.fx.isNotEmpty()) "  🎙" + L.t("fx_" + p.fx) else "") +
+                (if (p.noise > 0) "  〰" + p.noise else "") + (if (p.nl + p.nk + p.ny > 0) "  👂" + p.nl + " ✊" + p.nk + " 🤝" + p.ny else "")
             val t = a.tv(st + p.name + " · " + roleLabel(p.role) + " · " + fmtNum(p.number) + line + grp + bat + zf, 15f, if (p.online) Color.WHITE else DIM)
             t.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8))
             t.background = a.box(if (p.id in sel) ACC else c("#2B2F36"))

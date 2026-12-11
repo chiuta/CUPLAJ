@@ -6,7 +6,7 @@
 
 > **Gemeinschaftsanschluss-Telefonie für immersives Theater**
 
-_Version: 1.10.0 · Letzte Aktualisierung: 2026-11-26_
+_Version: 1.11.0 · Letzte Aktualisierung: 2026-12-11_
 
 CUPLAJ verwandelt eine Flotte gewöhnlicher Android-Telefone in eine private Telefonanlage für immersives Theater. Organisatoren und Schauspieler sprechen über das lokale WLAN des Veranstaltungsorts mit den Zuschauern (und untereinander) — ohne Cloud, ohne Konten, ohne Werbung. Das Kernmerkmal ist der *Cuplaj*: der **Gemeinschaftsanschluss** der Festnetztelefone von den 1980er-Jahren bis etwa 2006, bei dem sich zwei Teilnehmer eine Leitung teilten, mit unterschiedlichem Rhythmus klingelten und einander mithören konnten.
 
@@ -34,6 +34,7 @@ CUPLAJ verwandelt eine Flotte gewöhnlicher Android-Telefone in eine private Tel
 - **Intelligente Show (1.7)** — Zonen, die dem Publikum per Schall folgen, Regeln („wenn jemand Zone 3 betritt, sende ihm…“), Publikumsmesser, Stimmeffekte, Untertitel, mehrsprachiger und personalisierter Text, Handlungsverzweigung.
 - **Bühnenwerkzeuge (1.8)** — Art‑Net/DMX‑Licht, MIDI, Cue‑Welle, Stille Post, geteiltes Geheimnis, Geisterband, Sicherheits‑Cue (Saallicht), Morse per Vibration, Bericht nach der Vorstellung.
 - **iPhone und iPad** — vollständiger Client und Host (Regie) in Swift, gleiches Protokoll wie Android: beide lassen sich in einer Vorstellung frei mischen; Build aus dem Quellcode mit Xcode (`ios/`).
+- **Leitungswerkzeuge (1.11)** — „alle Leitungen belegt“, Knistern in der Leitung, getrenntes Gespräch, ein leises Klicken, wenn die Regie mithört; der Leitungsnachbar kann auf die Gabel klopfen und um die Leitung bitten; „falsch verbunden“ verbindet zwei Fremde; am Ende erhält jeder seine Telefonrechnung und kann dem nächsten Publikum eine Flaschenpost hinterlassen.
 
 ## Schnellstart
 

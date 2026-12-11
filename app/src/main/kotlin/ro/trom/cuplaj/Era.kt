@@ -59,3 +59,6 @@ object Era {
         return text.trim().toIntOrNull()?.takeIf { it in 1900..2200 }
     }
 }
+
+/** Tăria clicului auzit în receptor: 0 = vecinul ridică receptorul (clar), 1–3 = urma lăsată de ascultarea regiei. */
+fun clickAmp(vol: Int): Double = when (vol) { 1 -> 0.05; 2 -> 0.12; 3 -> 0.25; else -> 0.35 }
