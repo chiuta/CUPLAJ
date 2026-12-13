@@ -2,6 +2,10 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## Unreleased
+
+* Tests: `tests/i18n-parity.test.mjs` (run `node --test tests/i18n-parity.test.mjs`) checks the 8-language table (columns, empties, duplicates, placeholders) and that every literal `L.t("key")` in the Kotlin sources exists. Gradle build and JUnit tests were not run in this environment.
+
 ## 1.14.1 — 2026‑12‑11
 
 Adversarial audit of the new code (hub, protocol, clients):
