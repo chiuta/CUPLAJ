@@ -91,7 +91,7 @@ A lógica do hub (chamadas, linha partilhada, permissões, limites, persistênci
 
 ## Compilação
 
-Requer JDK 17. `./gradlew assembleRelease` produz `app/build/outputs/apk/release/app-release.apk` (assinado com a chave de depuração, instalável diretamente). Testes unitários: `./gradlew test`. O workflow em `.github/workflows` faz ambos, com ferramentas Node ≥ 24 em Ubuntu 26.04.
+Requer JDK 17. `./gradlew assembleRelease` produz `app/build/outputs/apk/release/app-release.apk`. **Assinatura:** a compilação assina com o seu próprio keystore se as variáveis `CUPLAJ_KEYSTORE`, `CUPLAJ_KEYSTORE_PASSWORD`, `CUPLAJ_KEY_ALIAS` e `CUPLAJ_KEY_PASSWORD` estiverem definidas (o fluxo de release lê-as dos segredos do repositório, `CUPLAJ_KEYSTORE_BASE64`, etc.). **Sem elas recorre à chave de depuração do Android, pública**: o APK instala-se, mas o Play Protect avisa, não serve para lojas e as atualizações não funcionam entre compilações assinadas com chaves diferentes. Se um APK publicado foi assinado com a chave de release ou de depuração está **por verificar**; confirme com `apksigner verify --print-certs`. Para assinar corretamente, crie o seu keystore (`keytool -genkeypair`, privado e com cópia de segurança) ou use o kit PECETE (https://github.com/chiuta/PECETE) e defina os segredos no repositório. Testes unitários: `./gradlew test`. O fluxo em `.github/workflows` faz ambos, com ferramentas Node ≥ 24 no Ubuntu 26.04.
 
 ## Privacidade
 

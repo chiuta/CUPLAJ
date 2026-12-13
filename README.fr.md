@@ -91,7 +91,7 @@ La logique du hub (appels, ligne partagée, permissions, limites, persistance) e
 
 ## Compilation
 
-Nécessite JDK 17. `./gradlew assembleRelease` produit `app/build/outputs/apk/release/app-release.apk` (signé avec la clé de débogage, installable directement). Tests unitaires : `./gradlew test`. Le workflow de `.github/workflows` fait les deux, avec des outils Node ≥ 24 sur Ubuntu 26.04.
+Nécessite JDK 17. `./gradlew assembleRelease` produit `app/build/outputs/apk/release/app-release.apk`. **Signature :** la compilation signe avec votre propre keystore si les variables `CUPLAJ_KEYSTORE`, `CUPLAJ_KEYSTORE_PASSWORD`, `CUPLAJ_KEY_ALIAS` et `CUPLAJ_KEY_PASSWORD` sont définies (le workflow de release les lit dans les secrets du dépôt, `CUPLAJ_KEYSTORE_BASE64` etc.). **Sans elles, il revient à la clé de débogage Android, publique** : l'APK s'installe, mais Play Protect avertit, il ne convient pas à une boutique et les mises à jour ne passent pas entre builds signés avec des clés différentes. Savoir si un APK publié a été signé avec la clé de release ou de débogage est **non vérifié** ; contrôlez avec `apksigner verify --print-certs`. Pour signer correctement, créez votre propre keystore (`keytool -genkeypair`, gardé privé et sauvegardé) ou utilisez le kit PECETE (https://github.com/chiuta/PECETE) et définissez les secrets du dépôt. Tests unitaires : `./gradlew test`. Le workflow de `.github/workflows` fait les deux, avec des outils Node ≥ 24 sur Ubuntu 26.04.
 
 ## Confidentialité
 

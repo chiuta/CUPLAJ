@@ -91,7 +91,7 @@ La logica dell'hub (chiamate, linea condivisa, permessi, limiti, persistenza) è
 
 ## Compilazione
 
-Richiede JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/release/app-release.apk` (firmato con la chiave di debug, installabile direttamente). Test unitari: `./gradlew test`. Il workflow in `.github/workflows` fa entrambe le cose, con strumenti Node ≥ 24 su Ubuntu 26.04.
+Richiede JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/release/app-release.apk`. **Firma:** la build firma con il tuo keystore se sono impostate le variabili `CUPLAJ_KEYSTORE`, `CUPLAJ_KEYSTORE_PASSWORD`, `CUPLAJ_KEY_ALIAS` e `CUPLAJ_KEY_PASSWORD` (il workflow di release le legge dai secret del repository, `CUPLAJ_KEYSTORE_BASE64` ecc.). **Senza, ricade sulla chiave di debug Android, pubblica**: l'APK si installa, ma Play Protect avvisa, non è adatto agli store e gli aggiornamenti non funzionano tra build firmate con chiavi diverse. Se un APK pubblicato sia firmato con la chiave di release o di debug è **non verificato**; controllate con `apksigner verify --print-certs`. Per firmare correttamente, create un keystore proprio (`keytool -genkeypair`, privato e con backup) o usate il kit PECETE (https://github.com/chiuta/PECETE) e impostate i secret nel repository. Test unitari: `./gradlew test`. Il workflow in `.github/workflows` fa entrambe le cose, con strumenti Node ≥ 24 su Ubuntu 26.04.
 
 ## Privacy
 

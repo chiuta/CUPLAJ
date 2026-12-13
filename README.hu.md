@@ -91,7 +91,7 @@ A hub logikáját (hívások, közös vonal, jogosultságok, korlátok, tartós 
 
 ## Építés
 
-JDK 17 szükséges. A `./gradlew assembleRelease` az `app/build/outputs/apk/release/app-release.apk` fájlt állítja elő (a hibakereső kulccsal aláírva, közvetlenül telepíthető). Egységtesztek: `./gradlew test`. A `.github/workflows` munkafolyamat mindkettőt elvégzi, Node ≥ 24 eszközökkel Ubuntu 26.04 rendszeren.
+JDK 17 szükséges. A `./gradlew assembleRelease` az `app/build/outputs/apk/release/app-release.apk` fájlt állítja elő. **Aláírás:** a build a saját keystore-jával ír alá, ha be vannak állítva a `CUPLAJ_KEYSTORE`, `CUPLAJ_KEYSTORE_PASSWORD`, `CUPLAJ_KEY_ALIAS` és `CUPLAJ_KEY_PASSWORD` változók (a release workflow a repository titkaiból olvassa őket: `CUPLAJ_KEYSTORE_BASE64` stb.). **Nélkülük a nyilvános Android debug kulcsra vált vissza**: az APK telepíthető, de a Play Protect figyelmeztet, áruházba nem alkalmas, és a frissítések nem működnek eltérő kulccsal aláírt buildek között. Hogy egy kiadott APK a release vagy a debug kulccsal készült-e, **nem ellenőrzött**; ellenőrizze az `apksigner verify --print-certs` paranccsal. A megfelelő aláíráshoz hozzon létre saját keystore-t (`keytool -genkeypair`, privát és mentett) vagy használja a PECETE készletet (https://github.com/chiuta/PECETE), és állítsa be a titkokat a repositoryban. Egységtesztek: `./gradlew test`. A `.github/workflows` workflow mindkettőt elvégzi, Node ≥ 24 eszközökkel, Ubuntu 26.04-en.
 
 ## Adatvédelem
 

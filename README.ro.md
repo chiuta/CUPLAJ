@@ -91,7 +91,7 @@ Logica hubului (apeluri, cuplaj, permisiuni, limite, persistență) este acoperi
 
 ## Compilare
 
-Necesită JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/release/app-release.apk` (semnat cu cheia de depanare, instalabil direct). Teste unitare: `./gradlew test`. Fluxul din `.github/workflows` face ambele, cu unelte Node ≥ 24 pe Ubuntu 26.04.
+Necesită JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/release/app-release.apk`. **Semnare:** build-ul semnează cu keystore-ul propriu dacă sunt setate variabilele `CUPLAJ_KEYSTORE`, `CUPLAJ_KEYSTORE_PASSWORD`, `CUPLAJ_KEY_ALIAS` și `CUPLAJ_KEY_PASSWORD` (fluxul de release le citește din secretele depozitului `CUPLAJ_KEYSTORE_BASE64` etc.). **Fără ele revine la cheia publică de depanare Android**: APK-ul se instalează, dar Play Protect avertizează, nu e potrivit pentru magazine, iar actualizările nu merg între versiuni semnate cu chei diferite. Dacă un APK publicat anume a fost semnat cu cheia de release sau cu cea de depanare este **neverificat**; verificați cu `apksigner verify --print-certs`. Pentru semnare corectă, creați un keystore propriu (`keytool -genkeypair`, păstrat privat și cu copie de rezervă) sau folosiți kitul PECETE (https://github.com/chiuta/PECETE) și setați secretele în depozit. Teste unitare: `./gradlew test`. Fluxul din `.github/workflows` face ambele, cu unelte Node ≥ 24 pe Ubuntu 26.04.
 
 ## Confidențialitate
 
