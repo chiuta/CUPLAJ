@@ -97,6 +97,24 @@ Requires JDK 17. `./gradlew assembleRelease` produces `app/build/outputs/apk/rel
 
 No analytics, no servers, no accounts. Audio and messages travel only inside your local network, between the phones and the hub. The hub keeps numbers, groups and couplings on the control phone so a restart does not lose them.
 
+## Permissions and what they are for
+
+The default traffic stays on the local network (see Privacy). Android asks for permissions at run time; each one below is requested only when the feature needs it, except the first two, which are requested at start-up. Declining a permission disables only that feature. This list reflects what the code in `app/src/main/kotlin/ro/trom/cuplaj/` does.
+
+| Permission | Used for | When requested | Data leaving the device |
+|---|---|---|---|
+| `RECORD_AUDIO` | Voice capture for calls; microphone-based sound beacons, meter and AIR sound receive | At start-up (runtime); again if you enable AIR sound receive | Voice is sent to the hub and other phones on your network (and over SIP/P2P if you configure them) |
+| `POST_NOTIFICATIONS` | Foreground-service and call notifications (Android 13+) | At start-up (runtime) | None |
+| `CAMERA` | Receiving AIR light/vibration signals through the camera (torch output uses the camera service but no permission prompt of its own is issued by the app) | Runtime, only when AIR light or vibration receive is enabled | None; images are analysed on the phone |
+| `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`, `BLUETOOTH_ADVERTISE` (Android 12+); `BLUETOOTH`, `BLUETOOTH_ADMIN` (Android 11 and older) | Optional Bluetooth link between phones | Runtime, when you use Bluetooth or Wi-Fi Direct links | Call and control data to the paired phone |
+| `NEARBY_WIFI_DEVICES` (Android 13+) | Optional Wi-Fi Direct and Wi-Fi Aware links | Runtime, when you use those links | Call and control data to the nearby phone |
+| `ACCESS_FINE_LOCATION` (declared up to Android 12L only) | Required by old Android versions for Bluetooth scanning and Wi-Fi Direct. The app does not read your location | Runtime, only on those Android versions | None |
+| `SEND_SMS`, `RECEIVE_SMS` | Optional SMS gateway on the control phone ("Regie"): sends SMS ordered by the show, and forwards received SMS (sender number and text) to the team | Runtime, only when you switch the SMS gateway on in Settings | Sent SMS go through your mobile operator and **may cost money** under your plan; received SMS content is relayed to the other phones on your network |
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` | Sockets on the local Wi-Fi, device discovery, multicast. `INTERNET` is also what lets the optional SIP gateway register with the provider you enter, and P2P UDP links use addresses given by the hub | Install-time (normal permissions) | On the local network by default; to your SIP provider only if you configure SIP |
+| `MODIFY_AUDIO_SETTINGS`, `VIBRATE`, `FLASHLIGHT`, `WAKE_LOCK`, `FOREGROUND_SERVICE` (+ `_MICROPHONE`, `_CONNECTED_DEVICE`), `USE_FULL_SCREEN_INTENT` | Call audio routing, ringing vibration and flash, keeping calls alive with the screen off, incoming-call screen | Install-time (normal permissions) | None |
+
+The SMS gateway is off by default. Sending and receiving SMS requires a SIM; the app makes no use of the phone-call permission and opens the system dialler for real calls.
+
 ## Support the project
 
 CUPLAJ is free and trade‑free. If it helps your show, you can buy the author a coffee: <https://buymeacoffee.com/echo.of.the.strings>.

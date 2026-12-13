@@ -97,6 +97,24 @@ Necesită JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/rel
 
 Fără statistici, fără servere, fără conturi. Sunetul și mesajele circulă doar în rețeaua locală, între telefoane și hub. Hubul ține numerele, grupurile și cuplajele pe telefonul Regiei, ca o repornire să nu le piardă.
 
+## Permisiuni și la ce folosesc
+
+Traficul obișnuit rămâne în rețeaua locală (vezi Confidențialitate). Android cere permisiunile în timpul rulării; fiecare este cerută doar când funcția o folosește, cu excepția primelor două, cerute la pornire. Dacă refuzi o permisiune, se oprește doar funcția respectivă. Lista descrie ce face codul din `app/src/main/kotlin/ro/trom/cuplaj/`.
+
+| Permisiune | La ce folosește | Când se cere | Ce date ies din telefon |
+|---|---|---|---|
+| `RECORD_AUDIO` | Captarea vocii pentru apeluri; balize sonore, sonometru și recepție sonoră AIR | La pornire (în timpul rulării); din nou dacă pornești recepția sonoră AIR | Vocea merge la hub și la celelalte telefoane din rețea (și prin SIP/P2P, dacă le configurezi) |
+| `POST_NOTIFICATIONS` | Notificările serviciului și ale apelurilor (Android 13+) | La pornire (în timpul rulării) | Nimic |
+| `CAMERA` | Recepția semnalelor AIR de lumină/vibrație prin cameră (lanterna folosește serviciul camerei, dar aplicația nu cere pentru ea o permisiune separată) | În timpul rulării, doar când pornești recepția AIR de lumină sau vibrație | Nimic; imaginile sunt analizate pe telefon |
+| `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`, `BLUETOOTH_ADVERTISE` (Android 12+); `BLUETOOTH`, `BLUETOOTH_ADMIN` (Android 11 și mai vechi) | Legătură Bluetooth opțională între telefoane | În timpul rulării, când folosești legăturile Bluetooth sau Wi-Fi Direct | Date de apel și control către telefonul asociat |
+| `NEARBY_WIFI_DEVICES` (Android 13+) | Legături opționale Wi-Fi Direct și Wi-Fi Aware | În timpul rulării, când folosești aceste legături | Date de apel și control către telefonul din apropiere |
+| `ACCESS_FINE_LOCATION` (declarată doar până la Android 12L) | Cerută de versiunile vechi de Android pentru scanare Bluetooth și Wi-Fi Direct. Aplicația nu citește locația | În timpul rulării, doar pe acele versiuni | Nimic |
+| `SEND_SMS`, `RECEIVE_SMS` | Poarta SMS opțională de pe telefonul Regiei: trimite SMS-urile comandate de spectacol și transmite echipei SMS-urile primite (număr expeditor și text) | În timpul rulării, doar când pornești poarta SMS din Setări | SMS-urile trimise trec prin operatorul tău și **pot costa bani** conform abonamentului; conținutul SMS-urilor primite este retransmis celorlalte telefoane din rețea |
+| `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` | Socluri în Wi-Fi-ul local, descoperire, multicast. `INTERNET` permite și înregistrarea porții SIP opționale la furnizorul pe care îl introduci; legăturile P2P UDP folosesc adrese primite de la hub | La instalare (permisiuni normale) | În rețeaua locală, implicit; către furnizorul SIP doar dacă configurezi SIP |
+| `MODIFY_AUDIO_SETTINGS`, `VIBRATE`, `FLASHLIGHT`, `WAKE_LOCK`, `FOREGROUND_SERVICE` (+ `_MICROPHONE`, `_CONNECTED_DEVICE`), `USE_FULL_SCREEN_INTENT` | Dirijarea sunetului, vibrația și blițul la sunat, apeluri cu ecranul stins, ecranul de apel primit | La instalare (permisiuni normale) | Nimic |
+
+Poarta SMS este oprită implicit. Trimiterea și primirea SMS cer o cartelă SIM; aplicația nu folosește permisiunea de apel telefonic și deschide formatorul sistemului pentru apelurile reale.
+
 ## Sprijină proiectul
 
 CUPLAJ este gratuit și trade‑free. Dacă ajută spectacolul tău, îi poți oferi autorului o cafea: <https://buymeacoffee.com/echo.of.the.strings>.
