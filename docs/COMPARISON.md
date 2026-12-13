@@ -23,7 +23,7 @@ Written 2026‑11‑24 from the public store listings and articles named below. 
 | Phone calls / SMS / SIP bridge | SIP gateway, SMS gateway | External com system bridge | No | No | No | No |
 | Audience games: whispering game, split secret, ghost tape, post‑show report (1.8) | Yes (not tested on phones) | Not stated | No | Not stated | No | Not stated |
 | Platforms | Android; iPhone/iPad from source (1.9, untested on devices) | iOS (and server) | Android, iOS, PC, Mac | iOS | iOS, Mac | Web |
-| Licence | MIT, free | Free app, paid server tiers | Not checked | Free app | Free + in‑app purchases | Not checked |
+| Licence | Apache-2.0, free | Free app, paid server tiers | Not checked | Free app | Free + in‑app purchases | Not checked |
 
 ## What CUPLAJ does that the others do not
 

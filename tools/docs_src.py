@@ -601,7 +601,7 @@ D["pt"] = dict(
   call="chama", answer="Atender", hangup="Desligar", listen="Escutar", intervene="Intervir",
   idle="livre", ringing="toca", talking="fala", busy="sinal de ocupado", hears="escuta", click="*clique*",
   ring_long="um toque longo", ring_short="dois toques curtos", log="Registo", reset="Repor",
-  line="linha", eras="Três épocas", coffee="Oferece‑me um café", rights="Licença MIT",
+  line="linha", eras="Três épocas", coffee="Oferece‑me um café", rights="Licença Apache-2.0",
  ),
 )
 

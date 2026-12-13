@@ -42,7 +42,7 @@ Legend: ✅ clearly better or unique · ➖ comparable · ❌ clearly weaker or 
 | Audience games (whisper chain, split secret, ghost tape, report) | Present | Not found elsewhere | ✅ original, ❓ untested on phones; the "tape" and "chain" are the likeliest to show bugs |
 | Platforms | Android (APK); iPhone/iPad app from source since 1.9, simulator and unit tests only, no App Store/TestFlight build | Most competitors: iOS and/or Mac | ⚠️ gap narrowed but not closed: iOS is untested on devices, cannot do Bluetooth, Wi‑Fi Direct or silent SMS/call gateways, and is not installable without Xcode and an Apple account |
 | Onboarding | Invitation by light, sound, QR, link | Store apps with one tap install | ❌ a sideloaded APK is a real barrier for an audience; no Play Store listing |
-| Licence / cost | MIT, free, no accounts | Mostly paid or in‑app purchases | ✅ |
+| Licence / cost | Apache-2.0, free, no accounts | Mostly paid or in‑app purchases | ✅ |
 | Documentation | 8 languages, guides, protocol spec, audit | Varies | ✅ unusually thorough; ❓ translations unreviewed by native speakers |
 | Testing | 250+ JVM checks, CI green | Mature products have years of field use | ❌ no instrumented or device tests at all |
 
@@ -58,7 +58,7 @@ Legend: ✅ clearly better or unique · ➖ comparable · ❌ clearly weaker or 
 ## Where it is genuinely good
 
 * A coherent, original concept executed end to end, from protocol to docs.
-* Offline‑first and trade‑free: no accounts, no cloud, MIT.
+* Offline‑first and trade‑free: no accounts, no cloud, Apache-2.0.
 * Careful limits and failure handling in the hub (frame caps, rate limits, bounded timers), and the habit of rejecting impossible actions rather than ignoring them.
 * A written protocol (`docs/PROTOCOL.md`) that lets others build clients or bridges.
 
