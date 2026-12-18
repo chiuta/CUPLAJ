@@ -104,3 +104,7 @@ CUPLAJ is free and trade‑free. If it helps your show, you can buy the author a
 ## Licence
 
 Apache-2.0 © Alexandru‑Ionuț Chiuță (Alexio).
+
+## Quality and security
+
+Vulnerability reporting: [SECURITY.md](SECURITY.md) (alexio@trom.tf). Dependency updates: Dependabot (Gradle, GitHub Actions). Builds run in `.github/workflows/`; the Gradle/iOS builds were not run locally in this pass.
