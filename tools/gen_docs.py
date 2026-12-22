@@ -209,7 +209,7 @@ def readme(l):
           "- [%s](https://chiuta.github.io/CUPLAJ/)" % d["docs"]["site"]]
     s += ["", "## " + d["h_status"], "", d["status"], "", "## " + d["h_build"], "", d["build"], "",
           "## " + d["h_priv"], "", d["priv"], "", "## " + d["h_support"], "", d["support"], "",
-          "## " + d["h_lic"], "", d["lic"], ""]
+          "## " + d["h_lic"], "", d["lic"], ""] + (["## Quality and security", "", "Vulnerability reporting: [SECURITY.md](SECURITY.md) (alexio@trom.tf). Dependency updates: Dependabot (Gradle, GitHub Actions). Builds run in `.github/workflows/`; the Gradle/iOS builds were not run locally in this pass.", ""] if l == "en" else [])
     return "\n".join(s)
 
 def guide(l):
