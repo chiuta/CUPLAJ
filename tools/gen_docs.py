@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Generates README.<xx>.md, docs/GUIDE.<xx>.md, docs/index.html from docs_src.py. Run: python3 tools/gen_docs.py"""
+import base64, hashlib
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from docs_src import D, LANGS, NAMES
@@ -238,7 +239,15 @@ _checks = len(re.findall(r"\bcheck\(", open(os.path.join(ROOT, "app/src/test/kot
 for l in LANGS:
     site[l]["roles"] = site_roles.R[l]; site[l]["rs"] = site_roles.S[l]
     site[l]["kinds"] = len(_kinds); site[l]["checks"] = (_checks // 50) * 50
+def with_csp(html):
+    """Adds a CSP meta tag; every inline script is allowed only by its SHA-256 hash."""
+    h = ' '.join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode()
+                 for m in re.findall(r'<script\b[^>]*>(.*?)</script>', html, re.S))
+    csp = ("default-src 'none'; script-src " + h + "; style-src 'unsafe-inline'; img-src 'self' data:; "
+           "media-src 'self'; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'")
+    return re.sub(r'(<meta charset=[^>]*>)', lambda m: m.group(1) + '\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', html, count=1)
+
 tpl = open(os.path.join(os.path.dirname(__file__), "site_template.html"), encoding="utf8").read()
 html = tpl.replace("/*__DATA__*/", "const DATA=" + json.dumps(site, ensure_ascii=False) + ";").replace("__RELEASE__", RELEASE).replace("__VERSION__", VERSION).replace("__REPO__", REPO)
-open(os.path.join(ROOT, "docs", "index.html"), "w", encoding="utf8").write(html)
+open(os.path.join(ROOT, "docs", "index.html"), "w", encoding="utf8").write(with_csp(html))
 print("generated", len(LANGS), "readmes,", len(LANGS), "guides, site")
