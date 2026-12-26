@@ -2,6 +2,12 @@
 
 Documentation: this changelog, PROTOCOL, AUDIT, COMPARISON and REVIEW are English only; README, the user guide and the presentation page are in 8 languages.
 
+## 1.15.0 — 2026‑12‑26
+
+* **Nou (Android)**: buton „Caută versiune nouă” în „Despre CUPLAJ”. Doar la apăsare cere de la `api.github.com` lista de lansări (inclusiv prerelease); GitHub vede adresa IP. Spune că aveți cea mai nouă versiune, că există o versiune nouă (cu adresa paginii) sau de ce nu a reușit; un al doilea buton deschide pagina. Nu descarcă și nu instalează nimic.
+* 8 șiruri noi în 8 limbi; secțiunea de confidențialitate din README și din pagină spune acest lucru; teste `UpdateTest` (date fixe, fără rețea).
+* iPhone nu are încă butonul.
+
 ## 1.14.1 — 2026‑12‑11
 
 Adversarial audit of the new code (hub, protocol, clients):

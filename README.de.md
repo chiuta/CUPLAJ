@@ -6,7 +6,7 @@
 
 > **Gemeinschaftsanschluss-Telefonie für immersives Theater**
 
-_Version: 1.14.1 · Letzte Aktualisierung: 2026-12-11_
+_Version: 1.15.0 · Letzte Aktualisierung: 2026-12-26_
 
 CUPLAJ verwandelt eine Flotte gewöhnlicher Android-Telefone in eine private Telefonanlage für immersives Theater. Organisatoren und Schauspieler sprechen über das lokale WLAN des Veranstaltungsorts mit den Zuschauern (und untereinander) — ohne Cloud, ohne Konten, ohne Werbung. Das Kernmerkmal ist der *Cuplaj*: der **Gemeinschaftsanschluss** der Festnetztelefone von den 1980er-Jahren bis etwa 2006, bei dem sich zwei Teilnehmer eine Leitung teilten, mit unterschiedlichem Rhythmus klingelten und einander mithören konnten.
 
@@ -95,7 +95,7 @@ Benötigt JDK 17. `./gradlew assembleRelease` erzeugt `app/build/outputs/apk/rel
 
 ## Datenschutz
 
-Keine Analyse, keine Server, keine Konten. Ton und Nachrichten laufen nur in eurem lokalen Netz, zwischen den Telefonen und dem Hub. Der Hub speichert Nummern, Gruppen und Kopplungen auf dem Regie-Telefon, damit ein Neustart sie nicht verliert.
+Keine Analyse, keine Server, keine Konten. Ton und Nachrichten laufen nur in eurem lokalen Netz, zwischen den Telefonen und dem Hub. Der Hub speichert Nummern, Gruppen und Kopplungen auf dem Regie-Telefon, damit ein Neustart sie nicht verliert. Die Android-App kann auch nach einer neuen Version suchen, nur wenn ihr in „Über CUPLAJ“ auf die Taste tippt: Sie fragt bei api.github.com die Liste der Releases ab (GitHub sieht eure IP-Adresse) und lädt nichts herunter.
 
 ## Projekt unterstützen
 

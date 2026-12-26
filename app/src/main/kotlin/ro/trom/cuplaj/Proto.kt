@@ -12,8 +12,8 @@ import java.net.Socket
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-const val VERSION = "1.14.1"
-const val VERSION_DATE = "2026-12-11"
+const val VERSION = "1.15.0"
+const val VERSION_DATE = "2026-12-26"
 const val PORT = 8470
 const val BEACON_PORT = 8471
 const val T_JSON = 1

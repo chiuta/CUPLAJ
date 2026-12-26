@@ -6,7 +6,7 @@
 
 > **Telefonie cu cuplaj pentru teatru imersiv**
 
-_Versiune: 1.14.1 · Ultima actualizare: 2026-12-11_
+_Versiune: 1.15.0 · Ultima actualizare: 2026-12-26_
 
 CUPLAJ transformă o flotă de telefoane Android obișnuite într-o centrală telefonică privată pentru teatrul imersiv. Organizatorii și actorii vorbesc cu spectatorii (și între ei) prin Wi‑Fi-ul local al locației — fără cloud, fără conturi, fără reclame. Funcția lui de bază este *cuplajul*: **linia comună** a telefoanelor fixe din anii '80 până pe la 2006, în care doi abonați împărțeau aceeași linie, sunau cu cadențe diferite și se puteau auzi unul pe altul.
 
@@ -95,7 +95,7 @@ Necesită JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/rel
 
 ## Confidențialitate
 
-Fără statistici, fără servere, fără conturi. Sunetul și mesajele circulă doar în rețeaua locală, între telefoane și hub. Hubul ține numerele, grupurile și cuplajele pe telefonul Regiei, ca o repornire să nu le piardă.
+Fără statistici, fără servere, fără conturi. Sunetul și mesajele circulă doar în rețeaua locală, între telefoane și hub. Hubul ține numerele, grupurile și cuplajele pe telefonul Regiei, ca o repornire să nu le piardă. Aplicația Android poate verifica dacă există o versiune nouă, doar când apeși butonul din „Despre CUPLAJ”: cere de la api.github.com lista de lansări (GitHub vede adresa IP) și nu descarcă nimic.
 
 ## Sprijină proiectul
 

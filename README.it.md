@@ -6,7 +6,7 @@
 
 > **Telefonia a linea condivisa per il teatro immersivo**
 
-_Versione: 1.14.1 · Ultimo aggiornamento: 2026-12-11_
+_Versione: 1.15.0 · Ultimo aggiornamento: 2026-12-26_
 
 CUPLAJ trasforma una flotta di normali telefoni Android in una centralina telefonica privata per il teatro immersivo. Organizzatori e attori parlano con gli spettatori (e tra loro) tramite il Wi‑Fi locale del luogo — senza cloud, senza account, senza pubblicità. La sua funzione distintiva è il *cuplaj*: la **linea condivisa** dei telefoni fissi dagli anni '80 fino al 2006 circa, in cui due abbonati dividevano la stessa linea, squillavano con cadenze diverse e potevano ascoltarsi a vicenda.
 
@@ -95,7 +95,7 @@ Richiede JDK 17. `./gradlew assembleRelease` produce `app/build/outputs/apk/rele
 
 ## Privacy
 
-Nessuna statistica, nessun server, nessun account. Audio e messaggi viaggiano solo nella vostra rete locale, tra i telefoni e l'hub. L'hub conserva numeri, gruppi e accoppiamenti sul telefono della regia, così un riavvio non li perde.
+Nessuna statistica, nessun server, nessun account. Audio e messaggi viaggiano solo nella vostra rete locale, tra i telefoni e l'hub. L'hub conserva numeri, gruppi e accoppiamenti sul telefono della regia, così un riavvio non li perde. L’app Android può anche cercare una nuova versione, solo quando si tocca il pulsante in «Informazioni»: chiede ad api.github.com l’elenco delle versioni (GitHub vede il vostro indirizzo IP) e non scarica nulla.
 
 ## Sostieni il progetto
 

@@ -6,7 +6,7 @@
 
 > **Közös vonalas telefonálás immerzív színházhoz**
 
-_Verzió: 1.14.1 · Utolsó frissítés: 2026-12-11_
+_Verzió: 1.15.0 · Utolsó frissítés: 2026-12-26_
 
 A CUPLAJ hétköznapi Android-telefonok flottáját alakítja magán telefonközponttá immerzív színház számára. A szervezők és a színészek a helyszín helyi Wi‑Fi hálózatán beszélnek a nézőkkel (és egymással) — felhő, fiók és reklám nélkül. Névadó funkciója a *cuplaj*: az 1980-as évektől nagyjából 2006-ig használt vezetékes telefonok **közös vonala**, amelyen két előfizető osztozott, eltérő ritmusban csengettek, és hallhatták egymást.
 
@@ -95,7 +95,7 @@ JDK 17 szükséges. A `./gradlew assembleRelease` az `app/build/outputs/apk/rele
 
 ## Adatvédelem
 
-Nincs analitika, nincs szerver, nincs fiók. A hang és az üzenetek csak a helyi hálózatotokon, a telefonok és a hub között haladnak. A hub a számokat, csoportokat és párosításokat a rendezés telefonján tárolja, hogy újraindítás után se vesszenek el.
+Nincs analitika, nincs szerver, nincs fiók. A hang és az üzenetek csak a helyi hálózatotokon, a telefonok és a hub között haladnak. A hub a számokat, csoportokat és párosításokat a rendezés telefonján tárolja, hogy újraindítás után se vesszenek el. Az Android-app új verziót is kereshet, csak akkor, amikor a CUPLAJ névjegyében megérinted a gombot: lekéri az api.github.com-tól a kiadások listáját (a GitHub látja az IP-címedet), és semmit sem tölt le.
 
 ## Támogasd a projektet
 

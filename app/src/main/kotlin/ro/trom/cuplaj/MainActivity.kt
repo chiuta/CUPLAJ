@@ -1006,18 +1006,45 @@ class MainActivity : Activity() {
     }
 
     private fun aboutDialog() {
-        val t = tv(L.t("about_text", VERSION, VERSION_DATE), 14f, Color.WHITE)
-        t.setPadding(dp(20), dp(12), dp(20), dp(8))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(20), dp(12), dp(20), dp(8))
+        col.addView(tv(L.t("about_text", VERSION, VERSION_DATE), 14f, Color.WHITE))
+        col.addView(tv(L.t("upd_note"), 12f, DIM), lp().apply { topMargin = dp(12) })
+        val result = tv("", 14f, IVORY)
+        result.setTextIsSelectable(true)
+        val check = btn(L.t("upd_btn")) {}
+        check.setOnClickListener {
+            check.isEnabled = false
+            result.text = L.t("upd_checking")
+            Thread {
+                val r = Update.check(VERSION)
+                runOnUiThread {
+                    check.isEnabled = true
+                    result.text = when (r) {
+                        is Update.Result.Newer -> L.t("upd_newer", r.version, Update.PAGE)
+                        is Update.Result.Latest -> L.t("upd_latest", VERSION)
+                        is Update.Result.Failed -> if (r.offline) L.t("upd_offline") else L.t("upd_error", r.why)
+                    }
+                }
+            }.start()
+        }
+        col.addView(check)
+        col.addView(result)
+        col.addView(btn(L.t("upd_open")) { openUrl(Update.PAGE) })
         val sv = ScrollView(this)
-        sv.addView(t)
+        sv.addView(col)
         AlertDialog.Builder(this).setTitle("CUPLAJ").setView(sv)
             .setPositiveButton(L.t("ok"), null)
-            .setNeutralButton("Buy Me a Coffee") { _, _ ->
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://buymeacoffee.com/echo.of.the.strings")))
-                } catch (_: Exception) {
-                }
-            }.show()
+            .setNeutralButton("Buy Me a Coffee") { _, _ -> openUrl("https://buymeacoffee.com/echo.of.the.strings") }
+            .show()
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+        }
     }
 
     fun showLogDialog() {
