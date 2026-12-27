@@ -13,6 +13,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-26.04
+    env:
+      # Without the release keystore the APK is signed with a throwaway debug key: build it, but publish nothing.
+      HAS_SIGNING: ${{ secrets.CUPLAJ_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -32,10 +35,11 @@ jobs:
             export CUPLAJ_KEYSTORE="$RUNNER_TEMP/cuplaj.jks"
             echo "Signing with the release keystore"
           else
-            echo "::warning::No keystore secret: signing with the debug key (Play Protect will warn)"
+            echo "::warning::No keystore secret: signing with the debug key; no release will be created"
           fi
           ./gradlew assembleRelease --no-daemon
       - name: Draft pre-release
+        if: env.HAS_SIGNING == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}

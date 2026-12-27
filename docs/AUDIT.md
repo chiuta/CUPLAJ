@@ -55,7 +55,7 @@ Method: code review of all sources, then JVM integration tests of the hub with s
 2. **Single point of failure:** if the control phone dies, all calls stop (state is restored on restart, calls are not).
 3. **No device testing yet.** Audio mixing, echo cancellation on speakerphone, and latency on real hardware are unmeasured; a handful of phones should be rehearsed before a show.
 4. **No load testing beyond simulation.** The 400‑device cap is a safety limit, not a claim of tested capacity.
-5. **Release APK is signed with the debug key** (installable directly; not suitable for the Play Store).
+5. **APK signing.** The release workflow signs with the keystore from the repository secrets when they are set and otherwise falls back to the debug key; the CI artifact built on each push is always debug-signed. Check a downloaded APK with `apksigner verify --print-certs`. Not prepared for the Play Store.
 6. The protocol document, audit and changelog are English only; the app, README and user guide are in 8 languages.
 7. Android versions: minSdk 24; behaviour of full‑screen call notifications varies by vendor.
 8. **Display names are self‑declared.** A spectator can type a name such as "Regie"; numbers and roles shown next to messages are hub‑stamped and trustworthy.
